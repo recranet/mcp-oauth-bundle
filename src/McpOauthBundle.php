@@ -6,6 +6,7 @@ namespace Recranet\McpOauthBundle;
 
 use Recranet\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
+use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -50,5 +51,6 @@ final class McpOauthBundle extends AbstractBundle
     {
         $container->addCompilerPass(new McpHttpPathPass());
         $container->addCompilerPass(new LeagueCompatibilityPass());
+        $container->addCompilerPass(new PublicBaseUrlPass());
     }
 }
