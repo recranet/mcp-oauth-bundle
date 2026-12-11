@@ -17,6 +17,7 @@ use Recranet\McpOauthBundle\Tests\Fixtures\CustomClient;
 use Recranet\McpOauthBundle\Tests\Fixtures\InMemoryClientManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 final class LeagueClientSynchronizerTest extends TestCase
@@ -105,6 +106,39 @@ final class LeagueClientSynchronizerTest extends TestCase
             'https://claude.ai/oauth/client-metadata.json',
             new ClientIdMetadataDocument('https://claude.ai/oauth/client-metadata.json', 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
+    }
+
+    public function testAsksToRetryWhenAConcurrentRequestStoredTheClientFirst(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $failure = new \RuntimeException('Duplicate entry');
+        $manager = self::createStub(ClientManagerInterface::class);
+        $manager->method('find')->willReturnOnConsecutiveCalls(null, new Client('Claude', LeagueClientSynchronizer::hashClientId($url), null));
+        $manager->method('save')->willThrowException($failure);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager);
+
+        try {
+            $synchronizer->persistFromCimd($url, new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']));
+            self::fail('The save failure must not be ignored.');
+        } catch (ServiceUnavailableHttpException $e) {
+            self::assertSame(503, $e->getStatusCode());
+            self::assertSame(['Retry-After' => 1], $e->getHeaders());
+            self::assertSame($failure, $e->getPrevious());
+        }
+    }
+
+    public function testRethrowsASaveFailureWhenNoOtherRequestStoredTheClient(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $failure = new \RuntimeException('Connection lost');
+        $manager = self::createStub(ClientManagerInterface::class);
+        $manager->method('find')->willReturn(null);
+        $manager->method('save')->willThrowException($failure);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager);
+
+        $this->expectExceptionObject($failure);
+
+        $synchronizer->persistFromCimd($url, new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']));
     }
 
     public function testCreatesDcrClientWithTheConfiguredClientClass(): void

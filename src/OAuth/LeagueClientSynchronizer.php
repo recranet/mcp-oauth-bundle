@@ -15,6 +15,7 @@ use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
 use Recranet\McpOauthBundle\Event\CimdClientSaveEvent;
 use Recranet\McpOauthBundle\McpOauthSettings;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -72,9 +73,26 @@ final readonly class LeagueClientSynchronizer
         $client = new $this->clientClass($document->clientName, $identifier, null);
         $this->configurePublicClient($client, $document->redirectUris);
         $this->eventDispatcher->dispatch(new CimdClientSaveEvent($client, $clientIdUrl, $document, true));
-        $this->clientManager->save($client);
+        try {
+            $this->clientManager->save($client);
+        } catch (\Throwable $e) {
+            if (!$this->storedByAnotherRequest($identifier)) {
+                throw $e;
+            }
+
+            throw new ServiceUnavailableHttpException(1, 'The client was stored by a concurrent request. Try again.', $e);
+        }
 
         return $identifier;
+    }
+
+    private function storedByAnotherRequest(string $identifier): bool
+    {
+        try {
+            return null !== $this->clientManager?->find($identifier);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function updateFromCimd(ClientInterface $client, ClientIdMetadataDocument $document): bool
