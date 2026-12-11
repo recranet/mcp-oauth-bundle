@@ -1,5 +1,9 @@
 # Upgrade from 1.x to 2.0
 
+## Requirements
+
+- On League OAuth2 Server Bundle 0.10, upgrade to League OAuth2 Server Bundle 1.2 or later first (it needs Symfony 7.4 or 8), and follow League's own upgrade notes. This bundle needs League 1.2 or 2.0 and Symfony 7.4 or 8.
+
 ## Configuration
 
 - Set `mcp_oauth.public_base_url` to the public origin of your app, or configure `framework.trusted_hosts`. Without either, the container fails to compile, or, when the trusted hosts come from an env var that is empty, the metadata endpoints and MCP authorize requests fail.
@@ -46,3 +50,4 @@
 - `McpRequestGuard::isAuthorizePath()`, `isTokenPath()`, `authorizePath()` and `tokenPath()` are removed; use `isAuthorizeRequest()` and `isTokenRequest()`. `IssuerResolver::authorizeUrl()` and `tokenUrl()` are removed; generate League's `oauth2_authorize` and `oauth2_token` routes instead.
 - `McpRequestGuard::scopesIncludeMcp()` is removed, and `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` no longer take scopes. `AccessTokenResourceClaims` no longer takes `IssuerResolver` as its third argument.
 - `UserResolveListener` is removed.
+- `AccessTokenRepositoryDecorator`, `LeagueCompatibilityPass` and `ResourceBoundAccessToken` are removed. `LeagueClientSynchronizer` takes League's password hasher as its third argument, before the client manager.

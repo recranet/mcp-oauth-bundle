@@ -6,6 +6,7 @@
 
 ### Breaking changes
 
+- League OAuth2 Server Bundle 0.10 and Symfony 7.3 are no longer supported. The bundle requires League OAuth2 Server Bundle 1.2 or 2.0 and Symfony 7.4 or 8. `AccessTokenRepositoryDecorator`, `LeagueCompatibilityPass` and `ResourceBoundAccessToken` are removed, and `LeagueClientSynchronizer` requires League's password hasher as its third argument.
 - `public_base_url` is required unless `framework.trusted_hosts` is set; otherwise the container fails to compile (#5), or, when the trusted hosts come from an empty env var such as Symfony's default `SYMFONY_TRUSTED_HOSTS`, every request that needs the issuer fails with a `LogicException`.
 - MCP authorize requests without an S256 `code_challenge` are rejected, for public and confidential clients alike (#4).
 - Only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP. A scope listed in `scopes` no longer does, so other clients of the same authorization server can use the same scope names. A token request without `resource`, also one with a refresh token, gets a token without the `resource` claim, which the MCP endpoint rejects. `McpRequestGuard::scopesIncludeMcp()` and the `$scopes` argument of `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` are removed.

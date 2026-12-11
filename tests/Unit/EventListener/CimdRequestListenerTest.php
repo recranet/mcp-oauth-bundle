@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
@@ -227,7 +228,7 @@ final class CimdRequestListenerTest extends TestCase
         $security = self::createStub(Security::class);
         $security->method('getUser')->willReturn($loggedIn ? new InMemoryUser('user', null) : null);
 
-        return new CimdRequestListener($settings, $resolver, $guard, $security, new LeagueClientSynchronizer($settings, new EventDispatcher(), $this->clients));
+        return new CimdRequestListener($settings, $resolver, $guard, $security, new LeagueClientSynchronizer($settings, new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $this->clients));
     }
 
     /**

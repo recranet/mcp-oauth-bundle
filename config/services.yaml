@@ -13,7 +13,6 @@ services:
             - '../src/Cimd/ClientIdMetadataDocument.php'
             - '../src/Consent/ConsentRequest.php'
             - '../src/Event/'
-            - '../src/OAuth/ResourceBoundAccessToken.php'
 
     Recranet\McpOauthBundle\Controller\:
         resource: '../src/Controller/'
@@ -33,4 +32,4 @@ services:
     Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer:
         arguments:
             $clientManager: '@?League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface'
-            $passwordHasher: '@?league.oauth2_server.password_hasher'
+            $passwordHasher: '@league.oauth2_server.password_hasher'

@@ -13,6 +13,7 @@ use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 final class TestKernel extends Kernel
@@ -111,7 +112,8 @@ final class TestKernel extends Kernel
             ->set('league.oauth2_server.controller.token', LeagueEndpointController::class)
                 ->public()
             ->set(InMemoryClientManager::class)
-            ->alias(ClientManagerInterface::class, InMemoryClientManager::class);
+            ->alias(ClientManagerInterface::class, InMemoryClientManager::class)
+            ->set('league.oauth2_server.password_hasher', NativePasswordHasher::class);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

@@ -27,8 +27,8 @@ final readonly class LeagueClientSynchronizer
     public function __construct(
         private McpOauthSettings $settings,
         private EventDispatcherInterface $eventDispatcher,
+        private PasswordHasherInterface $passwordHasher,
         private ?ClientManagerInterface $clientManager = null,
-        private ?PasswordHasherInterface $passwordHasher = null,
         private string $clientClass = Client::class,
     ) {
     }
@@ -134,9 +134,7 @@ final readonly class LeagueClientSynchronizer
 
         $identifier = bin2hex(random_bytes(16));
         $plainSecret = 'none' === $tokenEndpointAuthMethod ? null : bin2hex(random_bytes(32));
-        $storedSecret = null === $plainSecret || null === $this->passwordHasher
-            ? $plainSecret
-            : $this->passwordHasher->hash($plainSecret);
+        $storedSecret = null === $plainSecret ? null : $this->passwordHasher->hash($plainSecret);
 
         $client = new $this->clientClass($name, $identifier, $storedSecret);
         $this->configureClient($client, $redirectUris, $grantTypes, $scopes);
