@@ -47,6 +47,7 @@ final readonly class AccessTokenAudienceListener
             return;
         }
 
-        $event->setExtraClaims($claims);
+        $existing = method_exists($event, 'getExtraClaims') ? $event->getExtraClaims() : [];
+        $event->setExtraClaims([...(\is_array($existing) ? $existing : []), ...$claims]);
     }
 }
