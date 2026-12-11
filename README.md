@@ -31,10 +31,10 @@ mcp_oauth:
 
 oauth2:
     resource: '@LeagueOAuth2ServerBundle/config/routes.php'   # 1.2+: config/routes.php ; 0.10: Resources/config/routes.php
-    prefix: /oauth2   # must match mcp_oauth.authorization_prefix
+    prefix: /oauth2
 ```
 
-That import covers well-known metadata, DCR `/register`, and consent. League `/authorize` and `/token` come from the `oauth2` import. If the prefix does not match `authorization_prefix`, RFC 8414 metadata advertises the wrong URLs.
+That import covers well-known metadata, DCR `/register`, and consent. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
 
 Enable at least one MCP HTTP server. Those HTTP paths are the resources this bundle protects.
 
@@ -113,7 +113,7 @@ security:
 
     access_control:
         - { path: '^/_mcp', roles: IS_AUTHENTICATED_FULLY }
-        - { path: '^%mcp_oauth.authorization_prefix%/authorize', roles: PUBLIC_ACCESS }
+        - { path: '^/oauth2/authorize', roles: PUBLIC_ACCESS }
         - { path: '^%mcp_oauth.authorization_prefix%/consent', roles: IS_AUTHENTICATED_REMEMBERED }
 ```
 
@@ -124,13 +124,13 @@ Behind a reverse proxy, set `mcp_oauth.public_base_url` to the public origin (an
 Kernel listeners are registered globally, but they return immediately unless the request is MCP:
 
 - exact `mcp.servers.*.http.path` (trailing slash allowed, not `/_mcp-admin`)
-- exact `{authorization_prefix}/authorize` or `/token`, and the request targets MCP: RFC 8707 `resource` is the canonical MCP URI, or (if `resource` is absent) a `mcp_oauth.scopes` value is present
+- League's authorize or token controller (also when the app forwards to it from its own consent action), and the request targets MCP: its RFC 8707 `resource` parameter is the canonical MCP URI
 
 WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. Login redirect, `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.
 
 Well-known metadata (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`) is mounted at the host root because RFC 8414 / 9728 require it. Those are this bundle's own routes.
 
-If you share one League authorization server with non-MCP clients, do not put `mcp_oauth.scopes` in League `scopes.default`.
+If you share one League authorization server with non-MCP clients, they may use the scopes of `mcp_oauth.scopes` too: without an MCP `resource`, their requests are not MCP.
 
 ## Documentation
 

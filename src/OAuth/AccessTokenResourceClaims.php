@@ -14,37 +14,30 @@ final readonly class AccessTokenResourceClaims
     public function __construct(
         private McpOauthSettings $settings,
         private RequestStack $requestStack,
-        private IssuerResolver $issuerResolver,
         private McpRequestGuard $mcpRequestGuard,
     ) {
     }
 
     /**
-     * @param iterable<mixed> $scopes
-     *
      * @return array<string, string>
      */
-    public function claims(iterable $scopes = []): array
+    public function claims(): array
     {
         if (!$this->settings->resourceIndicators) {
             return [];
         }
 
         $request = $this->requestStack->getCurrentRequest();
-        if (null === $request || !$this->mcpRequestGuard->isMcpToken($request, $scopes)) {
+        if (null === $request || !$this->mcpRequestGuard->isTokenRequest($request)) {
             return [];
         }
 
-        $fromRequest = $request->query->get('resource') ?? $request->request->get('resource');
-        $resource = \is_string($fromRequest) && '' !== $fromRequest
-            ? $fromRequest
-            : $this->issuerResolver->resource($request);
+        $resource = $this->mcpRequestGuard->mcpResource($request);
+        if (null === $resource) {
+            return [];
+        }
 
         $request->attributes->set(self::REQUEST_ATTRIBUTE, $resource);
-
-        if ('' === $resource) {
-            return [];
-        }
 
         return [
             'resource' => $resource,

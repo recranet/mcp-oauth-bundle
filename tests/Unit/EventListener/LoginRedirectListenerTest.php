@@ -9,6 +9,7 @@ use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Tests\Fixtures\LeagueRequest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -20,9 +21,11 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final class LoginRedirectListenerTest extends TestCase
 {
+    private const MCP_AUTHORIZE_URL = 'https://mcp.example.test/oauth2/authorize?resource=https%3A%2F%2Fmcp.example.test%2F_mcp';
+
     public function testRedirectsAnonymousUserWithDefaultTargetPathParam(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/authorize?scope=mcp');
+        $request = LeagueRequest::authorize(self::MCP_AUTHORIZE_URL);
         $event = $this->event($request);
 
         $this->listener()->__invoke($event);
@@ -30,14 +33,14 @@ final class LoginRedirectListenerTest extends TestCase
         $response = $event->getResponse();
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame(
-            '/login?_target_path='.rawurlencode('https://mcp.example.test/oauth2/authorize?scope=mcp'),
+            '/login?_target_path='.rawurlencode(self::MCP_AUTHORIZE_URL),
             $response->headers->get('Location'),
         );
     }
 
     public function testUsesConfiguredRedirectQueryParam(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/authorize?scope=mcp');
+        $request = LeagueRequest::authorize(self::MCP_AUTHORIZE_URL);
         $event = $this->event($request);
 
         $this->listener(redirectQueryParam: 'redirect_to')->__invoke($event);
@@ -45,14 +48,23 @@ final class LoginRedirectListenerTest extends TestCase
         $response = $event->getResponse();
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame(
-            '/login?redirect_to='.rawurlencode('https://mcp.example.test/oauth2/authorize?scope=mcp'),
+            '/login?redirect_to='.rawurlencode(self::MCP_AUTHORIZE_URL),
             $response->headers->get('Location'),
         );
     }
 
+    public function testLeavesAuthorizeRequestsWithoutMcpResourceAlone(): void
+    {
+        $event = $this->event(LeagueRequest::authorize('https://mcp.example.test/oauth2/authorize?scope=mcp'));
+
+        $this->listener()->__invoke($event);
+
+        self::assertNull($event->getResponse());
+    }
+
     public function testDoesNotRedirectWhenUserIsAuthenticated(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/authorize?scope=mcp');
+        $request = LeagueRequest::authorize(self::MCP_AUTHORIZE_URL);
         $event = $this->event($request);
 
         $this->listener(authenticated: true)->__invoke($event);

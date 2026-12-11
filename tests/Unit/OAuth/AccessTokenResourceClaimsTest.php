@@ -9,15 +9,15 @@ use Recranet\McpOauthBundle\OAuth\AccessTokenResourceClaims;
 use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Tests\Fixtures\LeagueRequest;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class AccessTokenResourceClaimsTest extends TestCase
 {
     public function testUsesResourceParameterWhenPresent(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/token', 'POST', [
+        $request = LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', [
             'resource' => 'https://mcp.example.test/_mcp',
         ]);
         $stack = new RequestStack();
@@ -30,31 +30,43 @@ final class AccessTokenResourceClaimsTest extends TestCase
         self::assertSame('https://mcp.example.test/_mcp', $request->attributes->get(AccessTokenResourceClaims::REQUEST_ATTRIBUTE));
     }
 
-    public function testFallsBackToCanonicalResourceWhenMcpScopeIsPresent(): void
+    public function testReturnsNothingWithoutResourceEvenWithAnMcpScope(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/token', 'POST');
+        $request = LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', [
+            'grant_type' => 'refresh_token',
+            'scope' => 'mcp',
+        ]);
         $stack = new RequestStack();
         $stack->push($request);
 
-        $claims = $this->factory($stack)->claims(['mcp']);
+        self::assertSame([], $this->factory($stack)->claims());
+        self::assertFalse($request->attributes->has(AccessTokenResourceClaims::REQUEST_ATTRIBUTE));
+    }
 
-        self::assertSame('https://mcp.example.test/_mcp', $claims['resource']);
+    public function testReturnsNothingForAResourceThatIsNotMcp(): void
+    {
+        $stack = new RequestStack();
+        $stack->push(LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', [
+            'resource' => 'https://other.example/api',
+        ]));
+
+        self::assertSame([], $this->factory($stack)->claims());
     }
 
     public function testReturnsNothingForUnrelatedTokenRequest(): void
     {
         $stack = new RequestStack();
-        $stack->push(Request::create('https://mcp.example.test/oauth2/token', 'POST', [
+        $stack->push(LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', [
             'grant_type' => 'client_credentials',
         ]));
 
-        self::assertSame([], $this->factory($stack)->claims(['api']));
+        self::assertSame([], $this->factory($stack)->claims());
     }
 
     public function testReturnsNothingWhenResourceIndicatorsAreOff(): void
     {
         $stack = new RequestStack();
-        $stack->push(Request::create('https://mcp.example.test/oauth2/token', 'POST', [
+        $stack->push(LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', [
             'resource' => 'https://mcp.example.test/_mcp',
         ]));
 
@@ -80,13 +92,11 @@ final class AccessTokenResourceClaimsTest extends TestCase
             'https://mcp.example.test',
         );
         $canonical = new CanonicalResourceUri();
-        $issuerResolver = new IssuerResolver($settings, $canonical);
 
         return new AccessTokenResourceClaims(
             $settings,
             $stack,
-            $issuerResolver,
-            new McpRequestGuard($settings, $issuerResolver, $canonical),
+            new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical),
         );
     }
 }

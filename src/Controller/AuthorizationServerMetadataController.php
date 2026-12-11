@@ -8,6 +8,7 @@ use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final readonly class AuthorizationServerMetadataController
 {
@@ -24,6 +25,7 @@ final readonly class AuthorizationServerMetadataController
     public function __construct(
         private McpOauthSettings $settings,
         private IssuerResolver $issuerResolver,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -32,8 +34,8 @@ final readonly class AuthorizationServerMetadataController
         $issuer = $this->issuerResolver->issuer($request);
         $payload = [
             'issuer' => $issuer,
-            'authorization_endpoint' => $this->issuerResolver->authorizeUrl($request),
-            'token_endpoint' => $this->issuerResolver->tokenUrl($request),
+            'authorization_endpoint' => $issuer.$this->urlGenerator->generate('oauth2_authorize'),
+            'token_endpoint' => $issuer.$this->urlGenerator->generate('oauth2_token'),
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported' => ['S256'],

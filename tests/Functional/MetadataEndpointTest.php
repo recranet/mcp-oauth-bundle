@@ -90,24 +90,24 @@ final class MetadataEndpointTest extends WebTestCase
     public function testAuthorizeRedirectsAnonymousUsersToLogin(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/oauth2/authorize?scope=mcp');
+        $client->request('GET', '/oauth2/authorize?resource=https%3A%2F%2Fmcp.example.test%2F_mcp&scope=mcp');
 
         self::assertResponseRedirects();
         self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
         self::assertStringNotContainsString('iss=', (string) $client->getResponse()->headers->get('Location'));
         self::assertSame(
-            'http://localhost/oauth2/authorize?scope=mcp',
+            'http://localhost/oauth2/authorize?resource=https%3A%2F%2Fmcp.example.test%2F_mcp&scope=mcp',
             $client->getRequest()->getSession()->get('_security.main.target_path'),
         );
     }
 
-    public function testAuthorizeWithoutMcpScopeIsIgnored(): void
+    public function testAuthorizeWithoutMcpResourceIsIgnored(): void
     {
         $client = self::createClient();
-        $client->request('GET', '/oauth2/authorize?scope=api');
+        $client->request('GET', '/oauth2/authorize?scope=mcp');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('login', $client->getResponse()->getContent());
+        self::assertSame('league', $client->getResponse()->getContent());
     }
 
     public function testTokenWithoutMcpAudienceIsRejectedOnResource(): void

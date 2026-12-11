@@ -95,6 +95,13 @@ final class TestKernel extends Kernel
                 ->public()
             ->set(DummyLoginController::class)
                 ->public()
+            ->set(ForwardingConsentController::class)
+                ->autowire()
+                ->public()
+            ->set('league.oauth2_server.controller.authorization', LeagueEndpointController::class)
+                ->public()
+            ->set('league.oauth2_server.controller.token', LeagueEndpointController::class)
+                ->public()
             ->set(InMemoryClientManager::class)
             ->alias(ClientManagerInterface::class, InMemoryClientManager::class);
     }
@@ -103,7 +110,9 @@ final class TestKernel extends Kernel
     {
         $routes->import('@McpOauthBundle/config/routes.yaml');
         $routes->add('app_login', '/login')->controller(DummyLoginController::class);
-        $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(DummyLoginController::class);
+        $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(['league.oauth2_server.controller.authorization', 'indexAction']);
+        $routes->add('oauth2_token', '/oauth2/token')->controller(['league.oauth2_server.controller.token', 'indexAction'])->methods(['POST']);
+        $routes->add('app_consent', '/app/consent')->controller(ForwardingConsentController::class)->methods(['POST']);
         $routes->add('mcp_probe', '/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
     }
 }

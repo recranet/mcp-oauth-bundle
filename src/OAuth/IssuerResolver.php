@@ -82,16 +82,6 @@ final readonly class IssuerResolver
         return $url;
     }
 
-    public function authorizeUrl(Request $request): string
-    {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/authorize';
-    }
-
-    public function tokenUrl(Request $request): string
-    {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/token';
-    }
-
     public function registrationUrl(Request $request): string
     {
         return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/register';

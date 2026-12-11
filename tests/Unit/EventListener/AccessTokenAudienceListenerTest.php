@@ -12,8 +12,8 @@ use Recranet\McpOauthBundle\OAuth\AccessTokenResourceClaims;
 use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Tests\Fixtures\LeagueRequest;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class AccessTokenAudienceListenerTest extends TestCase
@@ -36,7 +36,7 @@ final class AccessTokenAudienceListenerTest extends TestCase
         $event = new AccessTokenExtraClaimsResolveEvent($this->createStub(ClientEntityInterface::class), []);
         $event->setExtraClaims(['team' => 42]);
 
-        $this->listener(['grant_type' => 'client_credentials'])($event);
+        $this->listener(['grant_type' => 'client_credentials', 'scope' => 'mcp'])($event);
 
         self::assertSame(['team' => 42], $event->getExtraClaims());
     }
@@ -61,15 +61,13 @@ final class AccessTokenAudienceListenerTest extends TestCase
             publicBaseUrl: 'https://mcp.example.test',
         );
         $canonical = new CanonicalResourceUri();
-        $issuerResolver = new IssuerResolver($settings, $canonical);
         $stack = new RequestStack();
-        $stack->push(Request::create('https://mcp.example.test/oauth2/token', 'POST', $body));
+        $stack->push(LeagueRequest::token('https://mcp.example.test/oauth2/token', 'POST', $body));
 
         return new AccessTokenAudienceListener(new AccessTokenResourceClaims(
             $settings,
             $stack,
-            $issuerResolver,
-            new McpRequestGuard($settings, $issuerResolver, $canonical),
+            new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical),
         ));
     }
 }

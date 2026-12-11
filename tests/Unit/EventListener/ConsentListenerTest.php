@@ -25,7 +25,7 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class ConsentListenerTest extends TestCase
 {
-    private const AUTHORIZE_URL = 'https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&response_type=code';
+    private const AUTHORIZE_URL = 'https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&response_type=code&resource=https%3A%2F%2Fmcp.example.test%2F_mcp';
 
     public function testRedirectsToConsentPageWithOnlyAnOpaqueId(): void
     {
@@ -42,7 +42,7 @@ final class ConsentListenerTest extends TestCase
         $pending = $request->getSession()->get(ConsentListener::PENDING_SESSION_KEY);
         self::assertIsArray($pending);
         self::assertSame([
-            'query' => ['client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'response_type' => 'code', 'scope' => 'mcp'],
+            'query' => ['client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'resource' => 'https://mcp.example.test/_mcp', 'response_type' => 'code', 'scope' => 'mcp'],
             'client_name' => 'Claude',
             'redirect_host' => 'claude.ai',
         ], array_values($pending)[0]);
@@ -52,7 +52,7 @@ final class ConsentListenerTest extends TestCase
     {
         $request = $this->request(self::AUTHORIZE_URL);
         $request->getSession()->set(ConsentListener::APPROVED_SESSION_KEY, [
-            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'response_type' => 'code', 'scope' => 'mcp',
+            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'resource' => 'https://mcp.example.test/_mcp', 'response_type' => 'code', 'scope' => 'mcp',
         ]);
         $event = $this->event();
 
@@ -80,6 +80,7 @@ final class ConsentListenerTest extends TestCase
             'client_id' => 'legit',
             'code_challenge' => 'legit-challenge',
             'redirect_uri' => 'https://claude.ai/cb',
+            'resource' => 'https://mcp.example.test/_mcp',
             'response_type' => 'code',
             'scope' => 'mcp',
             'state' => 'legit-state',
@@ -98,7 +99,7 @@ final class ConsentListenerTest extends TestCase
     {
         $request = $this->request(self::AUTHORIZE_URL);
         $request->getSession()->set(ConsentListener::APPROVED_SESSION_KEY, [
-            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'response_type' => 'code', 'scope' => 'mcp',
+            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'resource' => 'https://mcp.example.test/_mcp', 'response_type' => 'code', 'scope' => 'mcp',
         ]);
         $listener = $this->listener($request);
 
@@ -114,9 +115,9 @@ final class ConsentListenerTest extends TestCase
 
     public function testApprovalForAnotherRequestIsDiscarded(): void
     {
-        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=evil&redirect_uri=https%3A%2F%2Fevil.example%2Fcb&response_type=code');
+        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=evil&redirect_uri=https%3A%2F%2Fevil.example%2Fcb&response_type=code&resource=https%3A%2F%2Fmcp.example.test%2F_mcp');
         $request->getSession()->set(ConsentListener::APPROVED_SESSION_KEY, [
-            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'response_type' => 'code', 'scope' => 'mcp',
+            'client_id' => 'legit', 'redirect_uri' => 'https://claude.ai/cb', 'resource' => 'https://mcp.example.test/_mcp', 'response_type' => 'code', 'scope' => 'mcp',
         ]);
         $event = $this->event();
 
@@ -129,7 +130,7 @@ final class ConsentListenerTest extends TestCase
 
     public function testNonMcpAuthorizeLeavesApprovalAlone(): void
     {
-        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=api&client_id=legit');
+        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit');
         $request->getSession()->set(ConsentListener::APPROVED_SESSION_KEY, ['client_id' => 'legit']);
         $event = $this->event();
 
@@ -152,7 +153,7 @@ final class ConsentListenerTest extends TestCase
 
     public function testFallsBackToRegisteredRedirectUriHost(): void
     {
-        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&response_type=code');
+        $request = $this->request('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&response_type=code&resource=https%3A%2F%2Fmcp.example.test%2F_mcp');
         $client = new Client('Claude', 'legit', null);
         $client->setRedirectUris(new RedirectUri('https://claude.ai/cb'));
         $event = new AuthorizationRequestResolveEvent(new AuthorizationRequest(), [], $client, new InMemoryUser('user', null));

@@ -11,6 +11,7 @@ use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Tests\Fixtures\LeagueRequest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -24,8 +25,8 @@ final class CimdRequestListenerTest extends TestCase
     public function testRewritesHttpsClientIdOnMcpAuthorize(): void
     {
         $url = 'https://claude.ai/oauth/client-metadata.json';
-        $request = Request::create('https://mcp.example.test/oauth2/authorize', 'GET', [
-            'scope' => 'mcp',
+        $request = LeagueRequest::authorize('https://mcp.example.test/oauth2/authorize', 'GET', [
+            'resource' => 'https://mcp.example.test/_mcp',
             'client_id' => $url,
         ]);
         $event = $this->event($request);
@@ -39,8 +40,8 @@ final class CimdRequestListenerTest extends TestCase
 
     public function testIgnoresOpaqueClientId(): void
     {
-        $request = Request::create('https://mcp.example.test/oauth2/authorize', 'GET', [
-            'scope' => 'mcp',
+        $request = LeagueRequest::authorize('https://mcp.example.test/oauth2/authorize', 'GET', [
+            'resource' => 'https://mcp.example.test/_mcp',
             'client_id' => 'already-registered',
         ]);
         $this->listener('https://claude.ai/oauth/client-metadata.json')->__invoke($this->event($request));

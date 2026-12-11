@@ -25,7 +25,7 @@ final readonly class AccessTokenRepositoryDecorator implements AccessTokenReposi
 
     public function getNewToken(ClientEntityInterface $clientEntity, array $scopes, ?string $userIdentifier = null): AccessTokenEntityInterface
     {
-        $claims = $this->resourceClaims->claims($scopes);
+        $claims = $this->resourceClaims->claims();
         if ([] === $claims) {
             return $this->inner->getNewToken($clientEntity, $scopes, $userIdentifier);
         }

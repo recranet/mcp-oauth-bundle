@@ -6,6 +6,7 @@ namespace Recranet\McpOauthBundle\Tests\Unit\EventListener;
 
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
+use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
@@ -21,12 +22,13 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final class PkceListenerTest extends TestCase
 {
     private const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+    private const MCP_AUTHORIZE_URI = '/oauth2/authorize?scope=mcp&resource=https%3A%2F%2Fmcp.example.test%2F_mcp';
 
     public function testAcceptsS256Challenge(): void
     {
         $this->expectNotToPerformAssertions();
 
-        $this->listener('/oauth2/authorize?scope=mcp')->__invoke($this->event(self::CHALLENGE, 'S256'));
+        $this->listener(self::MCP_AUTHORIZE_URI)->__invoke($this->event(self::CHALLENGE, 'S256'));
     }
 
     public function testRejectsMissingChallengeEvenForConfidentialClients(): void
@@ -35,7 +37,7 @@ final class PkceListenerTest extends TestCase
         $this->expectExceptionCode(3);
 
         try {
-            $this->listener('/oauth2/authorize?scope=mcp')->__invoke($this->event(null, null));
+            $this->listener(self::MCP_AUTHORIZE_URI)->__invoke($this->event(null, null));
         } catch (OAuthServerException $e) {
             self::assertSame('invalid_request', $e->getErrorType());
             self::assertSame('Code challenge must be provided for MCP clients.', $e->getHint());
@@ -49,7 +51,7 @@ final class PkceListenerTest extends TestCase
         $this->expectException(OAuthServerException::class);
 
         try {
-            $this->listener('/oauth2/authorize?scope=mcp')->__invoke($this->event(self::CHALLENGE, 'plain'));
+            $this->listener(self::MCP_AUTHORIZE_URI)->__invoke($this->event(self::CHALLENGE, 'plain'));
         } catch (OAuthServerException $e) {
             self::assertSame('Code challenge method must be S256.', $e->getHint());
 
@@ -65,18 +67,19 @@ final class PkceListenerTest extends TestCase
             ->__invoke($this->event(null, null));
     }
 
-    public function testIgnoresNonMcpAuthorizeRequests(): void
+    public function testIgnoresAuthorizeRequestsWithoutMcpResource(): void
     {
         $this->expectNotToPerformAssertions();
 
-        $this->listener('/oauth2/authorize?scope=api')->__invoke($this->event(null, null));
+        $this->listener('/oauth2/authorize?scope=mcp')->__invoke($this->event(null, null, [new Scope('mcp')]));
+        $this->listener('/oauth2/authorize?scope=mcp&resource='.rawurlencode('https://other.example/api'))->__invoke($this->event(null, null));
     }
 
-    public function testIgnoresOtherPaths(): void
+    public function testRejectsMissingChallengeWhenAnAppForwardsFromItsConsentPage(): void
     {
-        $this->expectNotToPerformAssertions();
+        $this->expectException(OAuthServerException::class);
 
-        $this->listener('/other?scope=mcp')->__invoke($this->event(null, null));
+        $this->listener('/oauth2/consent?scope=mcp&resource='.rawurlencode('https://mcp.example.test/_mcp'))->__invoke($this->event(null, null));
     }
 
     private function listener(string $uri): PkceListener
@@ -105,7 +108,10 @@ final class PkceListenerTest extends TestCase
         );
     }
 
-    private function event(?string $codeChallenge, ?string $codeChallengeMethod): AuthorizationRequestResolveEvent
+    /**
+     * @param list<Scope> $scopes
+     */
+    private function event(?string $codeChallenge, ?string $codeChallengeMethod, array $scopes = []): AuthorizationRequestResolveEvent
     {
         $authorizationRequest = new AuthorizationRequest();
         if (null !== $codeChallenge && null !== $codeChallengeMethod) {
@@ -118,7 +124,7 @@ final class PkceListenerTest extends TestCase
 
         return new AuthorizationRequestResolveEvent(
             $authorizationRequest,
-            [],
+            $scopes,
             $client,
             $this->createStub(UserInterface::class),
         );

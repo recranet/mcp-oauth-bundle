@@ -27,19 +27,11 @@ final readonly class AccessTokenAudienceListener
             return;
         }
 
-        $scopes = [];
-        if (method_exists($event, 'getScopes')) {
-            $resolved = $event->getScopes();
-            if (\is_iterable($resolved)) {
-                $scopes = $resolved;
-            }
-        }
-
         // League builds extra claims with Builder::withClaim(), which rejects
         // registered claims such as "aud". The resource binding is carried by
         // the "resource" claim, and ResourceAudienceValidator accepts either.
         $claims = array_diff_key(
-            $this->resourceClaims->claims($scopes),
+            $this->resourceClaims->claims(),
             array_flip(RegisteredClaims::ALL),
         );
 

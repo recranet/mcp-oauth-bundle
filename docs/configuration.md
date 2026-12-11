@@ -22,11 +22,10 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 
 ```yaml
 mcp_oauth:
-    # Used in metadata URLs and this bundle's register/consent paths.
-    # Import League authorize/token with the same prefix.
+    # Prefix of this bundle's register and consent routes.
     authorization_prefix: /oauth2
 
-    # Advertised scopes_supported, and the scopes that mark authorize/token as MCP when RFC 8707 resource is absent.
+    # Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD and DCR create.
     scopes: [mcp]
 
     # Required. Symfony route name of your login page, not a URL.
@@ -61,7 +60,7 @@ mcp_oauth:
     public_base_url: https://mcp.example.com
 ```
 
-`authorization_prefix` must match the prefix you use to import League routes. `scopes` must stay in sync with League `scopes.available`.
+League's authorize and token endpoints are found through League's controllers and routes (`oauth2_authorize`, `oauth2_token`), so League's routes can be imported under any prefix. `scopes` must stay in sync with League `scopes.available`.
 
 Set `public_base_url` to the public origin of the app. Without it, the issuer and the MCP resource URIs are built from the request `Host` header and the metadata is cached publicly, so anyone could poison a shared cache with a forged host. Leaving it empty is only allowed when [`framework.trusted_hosts`](https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts) is configured; otherwise the container fails to compile. Behind a reverse proxy, also configure Symfony `trusted_proxies`.
 

@@ -15,7 +15,7 @@ return static function (DefinitionConfigurator $definition): void {
                 ->arrayNode('scopes')
                     ->scalarPrototype()->end()
                     ->defaultValue(['mcp'])
-                    ->info('Advertised scopes_supported, and the scopes that mark authorize/token as MCP when RFC 8707 resource is absent.')
+                    ->info('Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD and DCR create.')
                 ->end()
                 ->scalarNode('login_route')
                     ->isRequired()
