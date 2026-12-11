@@ -7,7 +7,7 @@ Claude, Cursor, and the MCP Inspector cannot complete OAuth against a Symfony MC
 
 This bundle sits on top of both and adds RFC 8414 / 9728 discovery, CIMD, resource-bound tokens, RFC 9207 `iss`, and the WWW-Authenticate challenge that points clients at protected-resource metadata.
 
-Install it next to mcp-bundle and League, set `login_route`, and clients can discover the authorization server, register via CIMD (or deprecated DCR), and call the MCP HTTP endpoint with a resource-bound Bearer token.
+Install it next to mcp-bundle and League, and clients can discover the authorization server, register via CIMD (or deprecated DCR), and call the MCP HTTP endpoint with a resource-bound Bearer token.
 
 This bundle only touches MCP. Other routes and other League clients on the same authorization server are left alone. DCR still accepts public PKCE clients and confidential `client_secret_post` (Claude).
 
@@ -50,12 +50,11 @@ mcp:
             registry: '*'
 ```
 
-Point this bundle at your existing login (a Symfony route name, not a URL) and set the public origin used as OAuth issuer. After login, the bundle asks for consent on its own page at `{authorization_prefix}/consent`. Set `consent.auto_approve: true` to skip it, `consent.entry_point` to use your own page, or `consent: false` when your app already decides in its own League listener (see [Consent](docs/configuration.md#consent)).
+Set the public origin used as OAuth issuer. MCP authorize requests need a logged-in user: require login on League's authorize route in `access_control` (see below), so your firewall's entry point sends anonymous users to your login page and back. After login, the bundle asks for consent on its own page at `{authorization_prefix}/consent`. Set `consent.auto_approve: true` to skip it, `consent.entry_point` to use your own page, or `consent: false` when your app already decides in its own League listener (see [Consent](docs/configuration.md#consent)).
 
 ```yaml
 # config/packages/mcp_oauth.yaml
 mcp_oauth:
-    login_route: app_login
     public_base_url: https://mcp.example.com   # or configure framework.trusted_hosts
     # consent:
     #     auto_approve: true
@@ -114,9 +113,11 @@ security:
 
     access_control:
         - { path: '^/_mcp', roles: IS_AUTHENTICATED_FULLY }
-        - { path: '^/oauth2/authorize', roles: PUBLIC_ACCESS }
+        - { path: '^/oauth2/authorize', roles: IS_AUTHENTICATED_REMEMBERED }
         - { path: '^%mcp_oauth.authorization_prefix%/consent', roles: IS_AUTHENTICATED_REMEMBERED }
 ```
+
+The entry point of the `main` firewall, for example `form_login`, sends anonymous users on League's authorize route to login and back. To use a different login for MCP, set the `entry_point` of that firewall (see [Login](docs/configuration.md#login)).
 
 Behind a reverse proxy, set `mcp_oauth.public_base_url` to the public origin (and Symfony `trusted_proxies`) so issuer and resource URLs are not `http://127.0.0.1`.
 

@@ -87,20 +87,6 @@ final class MetadataEndpointTest extends WebTestCase
         self::assertFalse($client->getResponse()->headers->has('Mcp-Session-Id'));
     }
 
-    public function testAuthorizeRedirectsAnonymousUsersToLogin(): void
-    {
-        $client = self::createClient();
-        $client->request('GET', '/oauth2/authorize?resource=https%3A%2F%2Fmcp.example.test%2F_mcp&scope=mcp');
-
-        self::assertResponseRedirects();
-        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
-        self::assertStringNotContainsString('iss=', (string) $client->getResponse()->headers->get('Location'));
-        self::assertSame(
-            'http://localhost/oauth2/authorize?resource=https%3A%2F%2Fmcp.example.test%2F_mcp&scope=mcp',
-            $client->getRequest()->getSession()->get('_security.main.target_path'),
-        );
-    }
-
     public function testAuthorizeWithoutMcpResourceIsIgnored(): void
     {
         $client = self::createClient();

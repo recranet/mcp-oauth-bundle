@@ -203,8 +203,6 @@ final class ConsentListenerTest extends TestCase
             resourcePaths: ['/_mcp'],
             authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
-            loginRoute: 'app_login',
-            redirectQueryParam: '_target_path',
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,

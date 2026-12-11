@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\EventListener;
 
-use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -21,10 +20,11 @@ final readonly class LoginRedirectListener
     use TargetPathTrait;
 
     public function __construct(
-        private McpOauthSettings $settings,
         private Security $security,
         private UrlGeneratorInterface $urlGenerator,
         private McpRequestGuard $mcpRequestGuard,
+        private string $loginRoute,
+        private string $redirectQueryParam,
     ) {
     }
 
@@ -44,7 +44,7 @@ final readonly class LoginRedirectListener
             return;
         }
 
-        $login = $this->urlGenerator->generate($this->settings->loginRoute);
+        $login = $this->urlGenerator->generate($this->loginRoute);
         $target = $request->getUri();
         $firewallName = $this->security->getFirewallConfig($request)?->getName();
         if (null !== $firewallName && $request->hasSession()) {
@@ -52,6 +52,6 @@ final readonly class LoginRedirectListener
         }
         $separator = str_contains($login, '?') ? '&' : '?';
 
-        $event->setResponse(new RedirectResponse($login.$separator.rawurlencode($this->settings->redirectQueryParam).'='.rawurlencode($target)));
+        $event->setResponse(new RedirectResponse($login.$separator.rawurlencode($this->redirectQueryParam).'='.rawurlencode($target)));
     }
 }

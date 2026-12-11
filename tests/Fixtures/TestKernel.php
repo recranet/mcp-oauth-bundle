@@ -46,13 +46,16 @@ final class TestKernel extends Kernel
             'csrf_protection' => true,
             'handle_all_throwables' => true,
         ]);
+        $mainFirewall = ['pattern' => '^/', 'security' => false];
+        $accessControl = [];
+        if ('firewall_login' === $this->environment) {
+            $mainFirewall = ['pattern' => '^/', 'lazy' => true, 'form_login' => ['login_path' => 'app_login', 'check_path' => 'app_login']];
+            $accessControl = [['path' => '^/oauth2/authorize', 'roles' => 'IS_AUTHENTICATED_REMEMBERED']];
+        }
         $container->extension('security', [
-            'firewalls' => [
-                'main' => [
-                    'pattern' => '^/',
-                    'security' => false,
-                ],
-            ],
+            'providers' => ['users' => ['memory' => ['users' => []]]],
+            'firewalls' => ['main' => $mainFirewall],
+            'access_control' => $accessControl,
         ]);
         $container->extension('twig', [
             'default_path' => '%kernel.project_dir%/templates',
@@ -67,9 +70,11 @@ final class TestKernel extends Kernel
             ],
         ]);
         $mcpOauthConfig = [
-            'login_route' => 'app_login',
             'public_base_url' => 'https://mcp.example.test',
         ];
+        if ('login_route' === $this->environment) {
+            $mcpOauthConfig['login_route'] = 'app_login';
+        }
         if ('dcr_hardened' === $this->environment) {
             $container->extension('framework', [
                 'cache' => [

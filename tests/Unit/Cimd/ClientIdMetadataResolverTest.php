@@ -228,8 +228,6 @@ final class ClientIdMetadataResolverTest extends TestCase
             resourcePaths: ['/_mcp'],
             authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
-            loginRoute: 'app_login',
-            redirectQueryParam: '_target_path',
             cimdEnabled: true,
             trustedDomains: ['claude.ai'],
             dcrEnabled: true,

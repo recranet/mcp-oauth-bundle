@@ -62,6 +62,6 @@ final class DcrConfigurationTest extends TestCase
         $configuration = $extension->getConfiguration([], new ContainerBuilder());
         self::assertInstanceOf(ConfigurationInterface::class, $configuration);
 
-        return (new Processor())->processConfiguration($configuration, [['login_route' => 'app_login', 'dcr' => $dcr]]);
+        return (new Processor())->processConfiguration($configuration, [['dcr' => $dcr]]);
     }
 }

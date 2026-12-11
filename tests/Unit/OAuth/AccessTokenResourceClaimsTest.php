@@ -81,8 +81,6 @@ final class AccessTokenResourceClaimsTest extends TestCase
             ['/_mcp'],
             '/oauth2',
             ['mcp'],
-            'app_login',
-            '_target_path',
             true,
             ['claude.ai'],
             true,

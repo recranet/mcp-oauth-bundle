@@ -7,6 +7,7 @@ namespace Recranet\McpOauthBundle\Tests\Unit\DependencyInjection;
 use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
 use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
+use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,6 +70,22 @@ final class McpOauthExtensionTest extends TestCase
         $this->load(['consent' => 'app']);
     }
 
+    public function testLeavesTheLoginToTheFirewallByDefault(): void
+    {
+        self::assertFalse($this->load([])->hasDefinition(LoginRedirectListener::class));
+    }
+
+    public function testRedirectsToTheDeprecatedLoginRoute(): void
+    {
+        [$container, $deprecations] = $this->loadCollectingDeprecations(['login_route' => 'app_login', 'redirect_query_param' => 'redirect_to']);
+
+        $listener = $container->getDefinition(LoginRedirectListener::class);
+        self::assertSame('app_login', $listener->getArgument('$loginRoute'));
+        self::assertSame('redirect_to', $listener->getArgument('$redirectQueryParam'));
+        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: The "login_route" option at path "mcp_oauth" is deprecated, require login on League\'s authorize route in access_control so the firewall entry point starts the login.', $deprecations);
+        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: The "redirect_query_param" option at path "mcp_oauth" is deprecated, require login on League\'s authorize route in access_control so the firewall entry point starts the login.', $deprecations);
+    }
+
     /**
      * @param array<string, mixed> $config
      *
@@ -101,7 +118,7 @@ final class McpOauthExtensionTest extends TestCase
         $container->setParameter('kernel.build_dir', sys_get_temp_dir());
         $extension = (new McpOauthBundle())->getContainerExtension();
         self::assertNotNull($extension);
-        $extension->load([['login_route' => 'app_login', 'public_base_url' => 'https://mcp.example.test'] + $config], $container);
+        $extension->load([['public_base_url' => 'https://mcp.example.test'] + $config], $container);
 
         return $container;
     }

@@ -11,6 +11,7 @@ use Recranet\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
+use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -40,8 +41,6 @@ final class McpOauthBundle extends AbstractBundle
                 '$resourcePaths' => [],
                 '$authorizationPrefix' => $prefix,
                 '$scopes' => $config['scopes'],
-                '$loginRoute' => $config['login_route'],
-                '$redirectQueryParam' => $config['redirect_query_param'],
                 '$cimdEnabled' => $config['cimd']['enabled'],
                 '$trustedDomains' => $config['cimd']['trusted_domains'],
                 '$dcrEnabled' => $config['dcr']['enabled'],
@@ -52,6 +51,15 @@ final class McpOauthBundle extends AbstractBundle
             ]);
 
         $container->import('../config/services.yaml');
+
+        if (null === $config['login_route']) {
+            $builder->removeDefinition(LoginRedirectListener::class);
+        } else {
+            $container->services()
+                ->get(LoginRedirectListener::class)
+                ->arg('$loginRoute', $config['login_route'])
+                ->arg('$redirectQueryParam', $config['redirect_query_param']);
+        }
 
         $consent = $config['consent'];
         $container->services()->alias(ConsentEntryPointInterface::class, $consent['entry_point']);

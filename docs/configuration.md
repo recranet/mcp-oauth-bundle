@@ -8,8 +8,8 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 |---|---|---|---|
 | `authorization_prefix` | string | `/oauth2` | no |
 | `scopes` | string[] | `[mcp]` | no |
-| `login_route` | string | | yes |
-| `redirect_query_param` | string | `_target_path` | no |
+| `login_route` | string or null | `null` | no, deprecated (see [Login](#login)) |
+| `redirect_query_param` | string | `_target_path` | no, deprecated (see [Login](#login)) |
 | `consent.enabled` | bool | `true` | no |
 | `consent.entry_point` | service id | `Recranet\McpOauthBundle\Consent\PageConsentEntryPoint` | no |
 | `consent.auto_approve` | bool | `false` | no |
@@ -29,13 +29,6 @@ mcp_oauth:
 
     # Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD and DCR create.
     scopes: [mcp]
-
-    # Required. Symfony route name of your login page, not a URL.
-    login_route: app_login
-
-    # Query parameter on the login URL that receives the MCP authorize request URI.
-    # Keep _target_path for Symfony form_login; change it if your login reads another name.
-    redirect_query_param: _target_path
 
     # false: your own AuthorizationRequestResolveEvent listener decides; see "Consent" below.
     consent:
@@ -71,6 +64,12 @@ League's authorize and token endpoints are found through League's controllers an
 Set `public_base_url` to the public origin of the app. Without it, the issuer and the MCP resource URIs are built from the request `Host` header and the metadata is cached publicly, so anyone could poison a shared cache with a forged host. Leaving it empty is only allowed when [`framework.trusted_hosts`](https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts) is configured; otherwise the container fails to compile. Behind a reverse proxy, also configure Symfony `trusted_proxies`.
 
 HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
+
+## Login
+
+MCP authorize requests need a logged-in user. Require login on League's authorize route in `access_control`, as in the [README](../README.md#getting-started). The firewall's entry point then starts the login: `form_login`, for example, saves the authorize URL as target path and sends the user back to it after login. To use a different login for MCP than for the rest of the app, set the `entry_point` of the firewall that covers League's authorize route; this bundle has no option for it.
+
+`login_route` and `redirect_query_param` are deprecated and will be removed in the next major version. While `login_route` is set, this bundle still sends anonymous users on an MCP authorize request to that route, with the authorize URL in the `redirect_query_param` query parameter (`_target_path` by default). That only happens when `access_control` lets anonymous users reach League's authorize route. To upgrade, remove both options and require login on the authorize route instead.
 
 ## Consent
 

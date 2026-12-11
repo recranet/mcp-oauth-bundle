@@ -54,8 +54,6 @@ final class IssuerResolverTest extends TestCase
             resourcePaths: $resourcePaths,
             authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
-            loginRoute: 'app_login',
-            redirectQueryParam: '_target_path',
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,

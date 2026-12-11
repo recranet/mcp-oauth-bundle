@@ -78,8 +78,6 @@ final class LoginRedirectListenerTest extends TestCase
             resourcePaths: ['/_mcp'],
             authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
-            loginRoute: 'app_login',
-            redirectQueryParam: $redirectQueryParam,
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,
@@ -97,7 +95,7 @@ final class LoginRedirectListenerTest extends TestCase
         $urls = $this->createMock(UrlGeneratorInterface::class);
         $urls->method('generate')->with('app_login')->willReturn('/login');
 
-        return new LoginRedirectListener($settings, $security, $urls, $guard);
+        return new LoginRedirectListener($security, $urls, $guard, 'app_login', $redirectQueryParam);
     }
 
     private function event(Request $request): RequestEvent
