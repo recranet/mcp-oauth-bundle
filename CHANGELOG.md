@@ -27,6 +27,7 @@
 
 - `consent.entry_point`: a `ConsentEntryPointInterface` service that asks for consent, with `ConsentDecisions` to record the user's decision from your own page. The bundle's page is the default entry point and has a Deny button.
 - `consent.auto_approve`, and `consent: false` to leave the decision to your own `AuthorizationRequestResolveEvent` listener. PKCE S256 is still required for MCP clients.
+- `CimdClientSaveEvent`, dispatched right before a CIMD client is saved, with the client, the URL of its metadata document, the document, and whether the client is new. Use it instead of League's `PreSaveClientEvent` to fill in your own fields on CIMD clients.
 - `cimd: false` and `dcr: false` turn CIMD and DCR off; `enabled: false` keeps working.
 - `resource_paths` sets the protected MCP paths when the mcp-bundle routes are imported with a prefix.
 - `AuthorizationServerMetadata::extend()` adds this bundle's fields to an authorization server metadata document that your app serves itself.

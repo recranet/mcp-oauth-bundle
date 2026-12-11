@@ -19,6 +19,7 @@ use Recranet\McpOauthBundle\Tests\Fixtures\LeagueRequest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -226,7 +227,7 @@ final class CimdRequestListenerTest extends TestCase
         $security = self::createStub(Security::class);
         $security->method('getUser')->willReturn($loggedIn ? new InMemoryUser('user', null) : null);
 
-        return new CimdRequestListener($settings, $resolver, $guard, $security, new LeagueClientSynchronizer($settings, $this->clients));
+        return new CimdRequestListener($settings, $resolver, $guard, $security, new LeagueClientSynchronizer($settings, new EventDispatcher(), $this->clients));
     }
 
     /**

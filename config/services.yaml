@@ -12,6 +12,7 @@ services:
             - '../src/Cimd/CimdException.php'
             - '../src/Cimd/ClientIdMetadataDocument.php'
             - '../src/Consent/ConsentRequest.php'
+            - '../src/Event/'
             - '../src/OAuth/ResourceBoundAccessToken.php'
 
     Recranet\McpOauthBundle\Controller\:

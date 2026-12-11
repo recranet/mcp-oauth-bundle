@@ -13,8 +13,10 @@ use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
+use Recranet\McpOauthBundle\Event\CimdClientSaveEvent;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class LeagueClientSynchronizer
 {
@@ -23,6 +25,7 @@ final readonly class LeagueClientSynchronizer
      */
     public function __construct(
         private McpOauthSettings $settings,
+        private EventDispatcherInterface $eventDispatcher,
         private ?ClientManagerInterface $clientManager = null,
         private ?PasswordHasherInterface $passwordHasher = null,
         private string $clientClass = Client::class,
@@ -55,7 +58,11 @@ final readonly class LeagueClientSynchronizer
 
         $client = $this->clientManager->find($identifier);
         if (null !== $client) {
+            if (!$client instanceof AbstractClient) {
+                throw new \LogicException(\sprintf('The stored client "%s" must extend "%s".', $identifier, AbstractClient::class));
+            }
             if ($this->updateFromCimd($client, $document)) {
+                $this->eventDispatcher->dispatch(new CimdClientSaveEvent($client, $clientIdUrl, $document, false));
                 $this->clientManager->save($client);
             }
 
@@ -64,6 +71,7 @@ final readonly class LeagueClientSynchronizer
 
         $client = new $this->clientClass($document->clientName, $identifier, null);
         $this->configurePublicClient($client, $document->redirectUris);
+        $this->eventDispatcher->dispatch(new CimdClientSaveEvent($client, $clientIdUrl, $document, true));
         $this->clientManager->save($client);
 
         return $identifier;
