@@ -20,6 +20,7 @@ final class McpRequestGuardTest extends TestCase
 
         self::assertTrue($guard->isResourcePath(Request::create('https://mcp.example.test/_mcp')));
         self::assertTrue($guard->isResourcePath(Request::create('https://mcp.example.test/_mcp/')));
+        self::assertTrue($guard->isResourcePath(Request::create('https://mcp.example.test/%5Fmcp')));
         self::assertFalse($guard->isResourcePath(Request::create('https://mcp.example.test/_mcp-admin')));
         self::assertFalse($guard->isResourcePath(Request::create('https://mcp.example.test/login')));
     }
@@ -133,6 +134,6 @@ final class McpRequestGuardTest extends TestCase
         );
         $canonical = new CanonicalResourceUri();
 
-        return new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical);
+        return new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical);
     }
 }

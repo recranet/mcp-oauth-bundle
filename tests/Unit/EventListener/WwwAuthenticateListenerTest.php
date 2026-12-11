@@ -64,7 +64,7 @@ final class WwwAuthenticateListenerTest extends TestCase
         );
         $canonical = new CanonicalResourceUri();
         $issuerResolver = new IssuerResolver($settings, $canonical);
-        $listener = new WwwAuthenticateListener($settings, $issuerResolver, new WwwAuthenticateHeader(), new McpRequestGuard($settings, $issuerResolver, $canonical));
+        $listener = new WwwAuthenticateListener($settings, $issuerResolver, new WwwAuthenticateHeader(), new McpRequestGuard($issuerResolver, $canonical));
 
         $listener(new ResponseEvent(
             self::createStub(HttpKernelInterface::class),

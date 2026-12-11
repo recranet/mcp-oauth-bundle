@@ -93,7 +93,7 @@ final class AccessTokenResourceClaimsTest extends TestCase
         return new AccessTokenResourceClaims(
             $settings,
             $stack,
-            new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical),
+            new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical),
         );
     }
 }

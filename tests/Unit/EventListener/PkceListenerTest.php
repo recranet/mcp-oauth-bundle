@@ -101,7 +101,7 @@ final class PkceListenerTest extends TestCase
 
         return new PkceListener(
             $requestStack,
-            new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical),
+            new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical),
         );
     }
 

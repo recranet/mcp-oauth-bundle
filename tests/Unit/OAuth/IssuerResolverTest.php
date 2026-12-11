@@ -54,6 +54,7 @@ final class IssuerResolverTest extends TestCase
             'https://mcp.example.test/.well-known/oauth-protected-resource/mcp/editors',
             $resolver->protectedResourceMetadataUrl($request),
         );
+        self::assertSame('https://mcp.example.test/mcp/editors', $resolver->resource(Request::create('https://mcp.example.test/mcp/%65ditors')));
     }
 
     public function testResourceUsesTheWellKnownPathAttribute(): void

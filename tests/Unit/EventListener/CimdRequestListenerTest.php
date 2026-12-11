@@ -222,7 +222,7 @@ final class CimdRequestListenerTest extends TestCase
             publicBaseUrl: 'https://mcp.example.test',
         );
         $canonical = new CanonicalResourceUri();
-        $guard = new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical);
+        $guard = new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical);
         $http = $responses instanceof MockHttpClient ? $responses : new MockHttpClient($responses);
         $resolver = new ClientIdMetadataResolver($http, $this->cache, $settings);
         $security = self::createStub(Security::class);

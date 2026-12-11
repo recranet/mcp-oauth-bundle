@@ -211,7 +211,7 @@ final class ConsentListenerTest extends TestCase
             publicBaseUrl: 'https://mcp.example.test',
         );
         $canonical = new CanonicalResourceUri();
-        $guard = new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical);
+        $guard = new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical);
 
         $event ??= $this->event();
         $listener = new ConsentListener(

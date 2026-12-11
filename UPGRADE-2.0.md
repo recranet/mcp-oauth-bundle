@@ -51,6 +51,6 @@
 - `McpOauthSettings` no longer has `$loginRoute`, `$redirectQueryParam` and `$consent`.
 - `ConsentListener::PENDING_SESSION_KEY` and `ConsentListener::APPROVED_SESSION_KEY` are removed. Use `ConsentDecisions` to find a pending request and record a decision.
 - `McpRequestGuard::isAuthorizePath()`, `isTokenPath()`, `authorizePath()` and `tokenPath()` are removed; use `isAuthorizeRequest()` and `isTokenRequest()`. `IssuerResolver::authorizeUrl()` and `tokenUrl()` are removed; generate League's `oauth2_authorize` and `oauth2_token` routes instead.
-- `McpRequestGuard::scopesIncludeMcp()` is removed, and `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` no longer take scopes. `AccessTokenResourceClaims` no longer takes `IssuerResolver` as its third argument.
+- `McpRequestGuard::scopesIncludeMcp()` is removed, and `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` no longer take scopes. `AccessTokenResourceClaims` no longer takes `IssuerResolver` as its third argument, and `McpRequestGuard` no longer takes `McpOauthSettings` as its first.
 - `UserResolveListener` is removed.
 - `AccessTokenRepositoryDecorator`, `LeagueCompatibilityPass` and `ResourceBoundAccessToken` are removed. `LeagueClientSynchronizer` takes League's password hasher as its third argument, before the client manager.

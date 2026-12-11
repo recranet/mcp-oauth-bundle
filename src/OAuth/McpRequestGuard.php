@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\OAuth;
 
-use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -19,7 +18,6 @@ final readonly class McpRequestGuard
     public const TOKEN_CONTROLLER = 'league.oauth2_server.controller.token::indexAction';
 
     public function __construct(
-        private McpOauthSettings $settings,
         private IssuerResolver $issuerResolver,
         private CanonicalResourceUri $canonicalResourceUri,
     ) {
@@ -27,13 +25,7 @@ final readonly class McpRequestGuard
 
     public function isResourcePath(Request $request): bool
     {
-        foreach ($this->settings->resourcePaths as $path) {
-            if ($this->pathEquals($request->getPathInfo(), $path)) {
-                return true;
-            }
-        }
-
-        return false;
+        return null !== $this->issuerResolver->requestedResourcePath($request);
     }
 
     public function isAuthorizeRequest(Request $request): bool
@@ -85,18 +77,6 @@ final readonly class McpRequestGuard
         }
 
         return \is_string($controller) ? $controller : null;
-    }
-
-    private function pathEquals(string $pathInfo, string $expected): bool
-    {
-        return $this->normalizePath($pathInfo) === $this->normalizePath($expected);
-    }
-
-    private function normalizePath(string $path): string
-    {
-        $normalized = rtrim($path, '/');
-
-        return '' === $normalized ? '/' : $normalized;
     }
 
     private function resourceParameter(Request $request): ?string

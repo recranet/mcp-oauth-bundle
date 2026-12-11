@@ -54,9 +54,14 @@ final readonly class IssuerResolver
         ));
     }
 
+    public function requestedResourcePath(Request $request): ?string
+    {
+        return $this->matchResourcePath(rawurldecode($request->getPathInfo()));
+    }
+
     public function resourcePath(Request $request): string
     {
-        $fromRequest = $this->matchResourcePath($request->getPathInfo());
+        $fromRequest = $this->requestedResourcePath($request);
         if (null !== $fromRequest) {
             return $fromRequest;
         }
@@ -93,19 +98,21 @@ final readonly class IssuerResolver
         return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/register';
     }
 
-    private function matchResourcePath(string $pathInfo): ?string
+    private function matchResourcePath(string $path): ?string
     {
-        $normalized = rtrim($pathInfo, '/');
-        $normalized = '' === $normalized ? '/' : $normalized;
-
-        foreach ($this->settings->resourcePaths as $path) {
-            $expected = rtrim($path, '/');
-            $expected = '' === $expected ? '/' : $expected;
-            if ($normalized === $expected) {
-                return $path;
+        foreach ($this->settings->resourcePaths as $resourcePath) {
+            if (self::normalizePath($resourcePath) === self::normalizePath($path)) {
+                return $resourcePath;
             }
         }
 
         return null;
+    }
+
+    private static function normalizePath(string $path): string
+    {
+        $normalized = rtrim($path, '/');
+
+        return '' === $normalized ? '/' : $normalized;
     }
 }

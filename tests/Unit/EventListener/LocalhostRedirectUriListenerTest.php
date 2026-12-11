@@ -71,7 +71,7 @@ final class LocalhostRedirectUriListenerTest extends TestCase
         );
         $canonical = new CanonicalResourceUri();
         $issuerResolver = new IssuerResolver($settings, $canonical);
-        $guard = new McpRequestGuard($settings, $issuerResolver, $canonical);
+        $guard = new McpRequestGuard($issuerResolver, $canonical);
         $this->guard = $guard;
         $http = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
             'client_id' => self::URL,

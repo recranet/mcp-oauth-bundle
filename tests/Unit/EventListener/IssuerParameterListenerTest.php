@@ -149,7 +149,7 @@ final class IssuerParameterListenerTest extends TestCase
         return new IssuerParameterListener(
             $settings,
             $issuerResolver,
-            new McpRequestGuard($settings, $issuerResolver, $canonical),
+            new McpRequestGuard($issuerResolver, $canonical),
             new AuthorizationResponseIssuer(),
         );
     }

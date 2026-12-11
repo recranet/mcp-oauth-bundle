@@ -86,7 +86,7 @@ final class LoginRedirectListenerTest extends TestCase
             publicBaseUrl: 'https://mcp.example.test',
         );
         $canonical = new CanonicalResourceUri();
-        $guard = new McpRequestGuard($settings, new IssuerResolver($settings, $canonical), $canonical);
+        $guard = new McpRequestGuard(new IssuerResolver($settings, $canonical), $canonical);
 
         $security = $this->createMock(Security::class);
         $security->method('getUser')->willReturn($authenticated ? $this->createMock(UserInterface::class) : null);

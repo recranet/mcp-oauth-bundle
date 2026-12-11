@@ -58,6 +58,7 @@
 - Two concurrent first authorize requests of a new CIMD client no longer end in a `500`: the request whose save fails gets a `503` with `Retry-After: 1`.
 - RFC 9207 `iss` is appended to the query or fragment of League's redirect as it is, so the rest of the client's redirect URI keeps its exact form (`tenant.id`, repeated names, encoded names).
 - An app with `framework.csrf_protection: false` can use the bundle again. Only the bundle's consent page needs CSRF protection, and it fails with a `LogicException` when it is used without.
+- A percent-encoded path of an MCP endpoint, such as `/%5Fmcp`, is recognized as that endpoint, so the token audience check and the `WWW-Authenticate` challenge apply to it too. Before, such a request reached the endpoint without them.
 
 ## 1.2.0
 
