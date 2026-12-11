@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle;
 
+use Mcp\Server\Transport\Http\OAuth\ScopePolicy;
+use Recranet\McpOauthBundle\Attribute\RequiresScope;
 use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
 use Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController;
 use Recranet\McpOauthBundle\DependencyInjection\LeagueClientClassPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
+use Recranet\McpOauthBundle\DependencyInjection\ScopePolicyPass;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
+use Recranet\McpOauthBundle\EventListener\ScopePolicyListener;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -78,6 +83,33 @@ final class McpOauthBundle extends AbstractBundle
         $container->services()
             ->get(DynamicClientRegistrationController::class)
             ->arg('$rateLimiter', null === $rateLimiter ? null : service('limiter.'.$rateLimiter));
+
+        $builder->registerAttributeForAutoconfiguration(
+            RequiresScope::class,
+            static function (ChildDefinition $definition, RequiresScope $attribute, \ReflectionClass|\ReflectionMethod $reflector): void {
+                $definition->addTag(ScopePolicyPass::TAG, $reflector instanceof \ReflectionMethod ? ['method' => $reflector->getName()] : []);
+            },
+        );
+
+        $scopePolicy = $config['scope_policy'];
+        if ($scopePolicy['enabled']) {
+            if (!class_exists(ScopePolicy::class)) {
+                throw new \LogicException('The "mcp_oauth.scope_policy" option requires mcp/sdk 0.9 or later. Run "composer require symfony/mcp-bundle:^0.15".');
+            }
+
+            $builder->register(ScopePolicyPass::SCOPE_POLICY, ScopePolicy::class)
+                ->setArguments([
+                    '$default' => $scopePolicy['default'],
+                    '$methods' => $scopePolicy['methods'],
+                    '$tools' => $scopePolicy['tools'],
+                    '$implies' => $scopePolicy['implies'],
+                ]);
+            $container->services()
+                ->get(ScopePolicyListener::class)
+                ->arg('$scopePolicy', service(ScopePolicyPass::SCOPE_POLICY));
+        } else {
+            $builder->removeDefinition(ScopePolicyListener::class);
+        }
     }
 
     public function build(ContainerBuilder $container): void
@@ -85,5 +117,6 @@ final class McpOauthBundle extends AbstractBundle
         $container->addCompilerPass(new McpHttpPathPass());
         $container->addCompilerPass(new LeagueClientClassPass());
         $container->addCompilerPass(new PublicBaseUrlPass());
+        $container->addCompilerPass(new ScopePolicyPass());
     }
 }

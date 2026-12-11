@@ -121,6 +121,33 @@ The entry point of the `main` firewall, for example `form_login`, sends anonymou
 
 Behind a reverse proxy, set `mcp_oauth.public_base_url` to the public origin (and Symfony `trusted_proxies`) so issuer and resource URLs are not `http://127.0.0.1`.
 
+## Scopes per request
+
+To require scopes per MCP request, enable `scope_policy`. A request whose League token lacks one of them gets `403` with `WWW-Authenticate: Bearer resource_metadata="…", scope="…", error="insufficient_scope"`, where `scope` lists every scope the request needs, so the client can authorize again with them. As in the MCP SDK's `ScopePolicy` (mcp/sdk 0.9 or later), a request needs the `default` scopes, those of its JSON-RPC method in `methods` and, for `tools/call`, those of the tool in `tools`. A granted scope also grants the scopes `implies` lists for it.
+
+```yaml
+mcp_oauth:
+    scopes: [mcp, files:read, files:write, files:admin]
+    scope_policy:
+        default: [mcp]
+        tools:
+            delete_file: [files:write]
+        implies:
+            files:admin: [files:read, files:write]
+```
+
+Or declare the scopes of a tool next to its `#[McpTool]`. On a class, `#[RequiresScope]` applies to every tool of the class:
+
+```php
+use Recranet\McpOauthBundle\Attribute\RequiresScope;
+
+#[McpTool(name: 'read_file')]
+#[RequiresScope('files:read')]
+public function readFile(string $path): string
+```
+
+Declare the scopes of a tool in `tools` or with the attribute, not both. Every scope of the policy must be listed in `scopes`, unless that is `[]`. The check runs after the firewall, on League's `OAuth2Token` only; keep user roles on `#[IsGranted]`.
+
 ## Isolation
 
 Kernel listeners are registered globally, but they return immediately unless the request is MCP:

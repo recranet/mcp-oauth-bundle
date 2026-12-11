@@ -19,6 +19,11 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | `dcr.enabled` | bool | `true` (`dcr: false` turns DCR off) | no |
 | `dcr.redirect_uri_schemes` | string[] | `[]` | no |
 | `dcr.rate_limiter` | string or null | `null` | no |
+| `scope_policy.enabled` | bool | `false` (`scope_policy: true` turns it on) | no |
+| `scope_policy.default` | string[] | `[]` | no |
+| `scope_policy.methods` | map of string[] | `{}` | no |
+| `scope_policy.tools` | map of string[] | `{}` (plus `#[RequiresScope]`) | no |
+| `scope_policy.implies` | map of string[] | `{}` | no |
 | `resource_indicators` | bool | `true` | no |
 | `issuer_identification` | bool | `true` | no |
 | `public_base_url` | string or null | `null` | yes, unless `framework.trusted_hosts` is set |
@@ -56,6 +61,14 @@ mcp_oauth:
         redirect_uri_schemes: []
         # Name of a framework.rate_limiter limiter, applied per client IP.
         rate_limiter: ~
+
+    # Scopes per MCP request, answered with 403 insufficient_scope; see "Scopes per request" in the README.
+    scope_policy:
+        enabled: false
+        default: []       # every request
+        methods: {}       # per JSON-RPC method, e.g. 'tools/call': [mcp:tools]
+        tools: {}         # per tool name, e.g. delete_file: [files:write]
+        implies: {}       # e.g. files:admin: [files:write]
 
     resource_indicators: true
     issuer_identification: true
@@ -126,6 +139,8 @@ Everything else, such as endpoints, grants and scopes, stays as your app wrote i
 `scopes` lists the scopes of the MCP server. This bundle advertises them in `scopes_supported` of both metadata documents and in the `scope` of the WWW-Authenticate challenge, and sets them on the clients that CIMD and DCR create.
 
 They don't decide whether a request is MCP: only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP, so other clients of the same authorization server can use the same scope names. MCP clients must send `resource` on both authorize and token requests, also when they refresh a token. A token request without it gets a token without the `resource` claim, which the MCP endpoint rejects while `resource_indicators` is on, and the URL `client_id` of a CIMD client is not recognized on it.
+
+The scopes of `scope_policy` must be listed in `scopes`, unless it is `[]`.
 
 Set `scopes: []` when your app has no MCP-specific scope, for example because its scopes come from a database:
 

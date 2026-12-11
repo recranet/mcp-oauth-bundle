@@ -8,7 +8,9 @@ use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
 use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
+use Recranet\McpOauthBundle\DependencyInjection\ScopePolicyPass;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
+use Recranet\McpOauthBundle\EventListener\ScopePolicyListener;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -123,6 +125,37 @@ final class McpOauthExtensionTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['resource_paths' => ['api/_mcp']]);
+    }
+
+    public function testChecksNoScopesByDefault(): void
+    {
+        $container = $this->load([]);
+
+        self::assertFalse($container->hasDefinition(ScopePolicyListener::class));
+        self::assertFalse($container->hasDefinition(ScopePolicyPass::SCOPE_POLICY));
+    }
+
+    public function testBuildsTheScopePolicy(): void
+    {
+        $container = $this->load(['scope_policy' => [
+            'default' => ['mcp'],
+            'methods' => ['tools/call' => ['mcp:tools']],
+            'tools' => ['delete-file' => ['files:write']],
+            'implies' => ['files:admin' => ['files:write']],
+        ]]);
+
+        self::assertSame([
+            '$default' => ['mcp'],
+            '$methods' => ['tools/call' => ['mcp:tools']],
+            '$tools' => ['delete-file' => ['files:write']],
+            '$implies' => ['files:admin' => ['files:write']],
+        ], $container->getDefinition(ScopePolicyPass::SCOPE_POLICY)->getArguments());
+        self::assertSame(ScopePolicyPass::SCOPE_POLICY, (string) $container->getDefinition(ScopePolicyListener::class)->getArgument('$scopePolicy'));
+    }
+
+    public function testEnablesAnEmptyScopePolicyForTheAttribute(): void
+    {
+        self::assertTrue($this->load(['scope_policy' => true])->hasDefinition(ScopePolicyListener::class));
     }
 
     /**

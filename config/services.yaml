@@ -6,6 +6,7 @@ services:
     Recranet\McpOauthBundle\:
         resource: '../src/'
         exclude:
+            - '../src/Attribute/'
             - '../src/DependencyInjection/'
             - '../src/McpOauthBundle.php'
             - '../src/McpOauthSettings.php'
