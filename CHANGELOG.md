@@ -6,7 +6,7 @@
 
 ### Breaking changes
 
-- `public_base_url` is required unless `framework.trusted_hosts` is set; otherwise the container fails to compile (#5).
+- `public_base_url` is required unless `framework.trusted_hosts` is set; otherwise the container fails to compile (#5), or, when the trusted hosts come from an empty env var such as Symfony's default `SYMFONY_TRUSTED_HOSTS`, every request that needs the issuer fails with a `LogicException`.
 - MCP authorize requests without an S256 `code_challenge` are rejected, for public and confidential clients alike (#4).
 - Only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP. A scope listed in `scopes` no longer does, so other clients of the same authorization server can use the same scope names. A token request without `resource`, also one with a refresh token, gets a token without the `resource` claim, which the MCP endpoint rejects. `McpRequestGuard::scopesIncludeMcp()` and the `$scopes` argument of `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` are removed.
 - The consent page only shows and approves the authorize request it was opened for, through an opaque `consent_id` in the session. The page no longer reads `client_name`, `redirect_host` or the authorize parameters from its query string (#1).

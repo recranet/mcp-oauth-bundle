@@ -2,7 +2,7 @@
 
 ## Configuration
 
-- Set `mcp_oauth.public_base_url` to the public origin of your app, or configure `framework.trusted_hosts`. Without either, the container fails to compile.
+- Set `mcp_oauth.public_base_url` to the public origin of your app, or configure `framework.trusted_hosts`. Without either, the container fails to compile, or, when the trusted hosts come from an env var that is empty, the metadata endpoints and MCP authorize requests fail.
 
   ```yaml
   mcp_oauth:

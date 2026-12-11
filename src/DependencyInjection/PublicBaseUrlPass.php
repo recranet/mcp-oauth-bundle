@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\DependencyInjection;
 
 use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
@@ -33,6 +34,6 @@ final class PublicBaseUrlPass implements CompilerPassInterface
             return;
         }
 
-        throw new LogicException('The MCP OAuth issuer would be built from the untrusted Host header. Set "mcp_oauth.public_base_url" to the public origin (e.g. "https://admin.example.com") or configure "framework.trusted_hosts".');
+        throw new LogicException(IssuerResolver::UNTRUSTED_HOST_MESSAGE);
     }
 }

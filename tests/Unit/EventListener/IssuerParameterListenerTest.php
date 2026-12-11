@@ -22,6 +22,16 @@ final class IssuerParameterListenerTest extends TestCase
 {
     private const MCP_AUTHORIZE_URL = 'https://mcp.example.test/oauth2/authorize?resource=https://mcp.example.test/_mcp';
 
+    protected function setUp(): void
+    {
+        Request::setTrustedHosts(['^mcp\\.example\\.test$', '^admin\\.dev\\.frenchfounders\\.com$']);
+    }
+
+    protected function tearDown(): void
+    {
+        Request::setTrustedHosts([]);
+    }
+
     public function testAddsIssToLeagueGenericRedirectResponse(): void
     {
         $response = new Response('', 302, [

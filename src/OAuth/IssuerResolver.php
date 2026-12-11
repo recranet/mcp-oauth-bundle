@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class IssuerResolver
 {
+    public const UNTRUSTED_HOST_MESSAGE = 'The MCP OAuth issuer would be built from the untrusted Host header. Set "mcp_oauth.public_base_url" to the public origin (e.g. "https://admin.example.com") or configure "framework.trusted_hosts".';
+
     public function __construct(
         private McpOauthSettings $settings,
         private CanonicalResourceUri $canonicalResourceUri,
@@ -25,6 +27,10 @@ final readonly class IssuerResolver
     {
         if (null !== $this->settings->publicBaseUrl && '' !== $this->settings->publicBaseUrl) {
             return rtrim($this->settings->publicBaseUrl, '/');
+        }
+
+        if ([] === Request::getTrustedHosts()) {
+            throw new \LogicException(self::UNTRUSTED_HOST_MESSAGE);
         }
 
         return $request->getSchemeAndHttpHost();

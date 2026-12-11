@@ -12,6 +12,26 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class IssuerResolverTest extends TestCase
 {
+    protected function tearDown(): void
+    {
+        Request::setTrustedHosts([]);
+    }
+
+    public function testIssuerFailsWithoutPublicBaseUrlNorTrustedHosts(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Set "mcp_oauth.public_base_url"');
+
+        $this->resolver(['/_mcp'], null)->issuer(Request::create('https://evil.example/.well-known/oauth-protected-resource'));
+    }
+
+    public function testIssuerUsesTheTrustedHostWithoutPublicBaseUrl(): void
+    {
+        Request::setTrustedHosts(['^mcp\\.example\\.test$']);
+
+        self::assertSame('https://mcp.example.test', $this->resolver(['/_mcp'], null)->issuer(Request::create('https://mcp.example.test/_mcp')));
+    }
+
     public function testResourceFallsBackToTheFirstPathOnAuthorize(): void
     {
         $resolver = $this->resolver(['/_mcp', '/mcp/editors']);
@@ -48,7 +68,7 @@ final class IssuerResolverTest extends TestCase
     /**
      * @param list<string> $resourcePaths
      */
-    private function resolver(array $resourcePaths): IssuerResolver
+    private function resolver(array $resourcePaths, ?string $publicBaseUrl = 'https://mcp.example.test'): IssuerResolver
     {
         $settings = new McpOauthSettings(
             resourcePaths: $resourcePaths,
@@ -59,7 +79,7 @@ final class IssuerResolverTest extends TestCase
             dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
-            publicBaseUrl: 'https://mcp.example.test',
+            publicBaseUrl: $publicBaseUrl,
         );
 
         return new IssuerResolver($settings, new CanonicalResourceUri());
