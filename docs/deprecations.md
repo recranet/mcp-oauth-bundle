@@ -10,6 +10,6 @@ This bundle:
 - Advertises `registration_endpoint` in RFC 8414 metadata while DCR is on
 - Calls `trigger_deprecation('recranet/mcp-oauth-bundle', '0.1', …)` on every successful registration attempt
 
-Greenfield apps can set `dcr.enabled: false`.
+Greenfield apps can set `dcr: false` (or `dcr.enabled: false`).
 
 Removing DCR will be a major version of this bundle, aligned with dropping `registration_endpoint`.

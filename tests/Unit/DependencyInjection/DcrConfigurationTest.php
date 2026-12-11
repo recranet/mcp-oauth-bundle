@@ -51,17 +51,61 @@ final class DcrConfigurationTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function switchableFeatures(): iterable
+    {
+        yield 'cimd' => ['cimd'];
+        yield 'dcr' => ['dcr'];
+    }
+
+    #[DataProvider('switchableFeatures')]
+    public function testFeatureIsOnByDefault(string $feature): void
+    {
+        self::assertTrue($this->processConfig([])[$feature]['enabled']);
+    }
+
+    #[DataProvider('switchableFeatures')]
+    public function testFeatureCanBeTurnedOffWithFalse(string $feature): void
+    {
+        self::assertFalse($this->processConfig([$feature => false])[$feature]['enabled']);
+    }
+
+    public function testTurnedOffFeatureKeepsItsOptions(): void
+    {
+        $config = $this->processConfig([
+            'cimd' => ['enabled' => false, 'trusted_domains' => ['example.com']],
+            'dcr' => ['enabled' => false, 'redirect_uri_schemes' => ['com.example.app']],
+        ]);
+
+        self::assertFalse($config['cimd']['enabled']);
+        self::assertSame(['example.com'], $config['cimd']['trusted_domains']);
+        self::assertFalse($config['dcr']['enabled']);
+        self::assertSame(['com.example.app'], $config['dcr']['redirect_uri_schemes']);
+    }
+
+    /**
      * @param array<string, mixed> $dcr
      *
      * @return array<string, mixed>
      */
     private function process(array $dcr): array
     {
+        return $this->processConfig(['dcr' => $dcr]);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
+    private function processConfig(array $config): array
+    {
         $extension = (new McpOauthBundle())->getContainerExtension();
         self::assertInstanceOf(ConfigurationExtensionInterface::class, $extension);
         $configuration = $extension->getConfiguration([], new ContainerBuilder());
         self::assertInstanceOf(ConfigurationInterface::class, $configuration);
 
-        return (new Processor())->processConfiguration($configuration, [['dcr' => $dcr]]);
+        return (new Processor())->processConfiguration($configuration, [$config]);
     }
 }

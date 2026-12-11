@@ -14,9 +14,9 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | `consent.enabled` | bool | `true` | no |
 | `consent.entry_point` | service id | `Recranet\McpOauthBundle\Consent\PageConsentEntryPoint` | no |
 | `consent.auto_approve` | bool | `false` | no |
-| `cimd.enabled` | bool | `true` | no |
+| `cimd.enabled` | bool | `true` (`cimd: false` turns CIMD off) | no |
 | `cimd.trusted_domains` | string[] | claude.ai, vscode.dev, cursor.com | no |
-| `dcr.enabled` | bool | `true` | no |
+| `dcr.enabled` | bool | `true` (`dcr: false` turns DCR off) | no |
 | `dcr.redirect_uri_schemes` | string[] | `[]` | no |
 | `dcr.rate_limiter` | string or null | `null` | no |
 | `resource_indicators` | bool | `true` | no |
