@@ -17,43 +17,45 @@ final class AuthorizationResponseIssuer
 {
     public function withIssuer(string $targetUrl, string $issuer): ?string
     {
-        $parts = parse_url($targetUrl);
-        if (false === $parts) {
+        if (false === parse_url($targetUrl)) {
             return null;
         }
 
-        $query = $this->queryMap($parts['query'] ?? null);
-        $fragmentRaw = $parts['fragment'] ?? null;
-        $fragmentLooksLikeQuery = \is_string($fragmentRaw) && str_contains($fragmentRaw, '=');
-        $fragment = $fragmentLooksLikeQuery ? $this->queryMap($fragmentRaw) : [];
+        $parts = explode('#', $targetUrl, 2);
+        $beforeFragment = $parts[0];
+        $fragment = $parts[1] ?? null;
+        $queryStart = strpos($beforeFragment, '?');
+        $query = false === $queryStart ? '' : substr($beforeFragment, $queryStart + 1);
+        $parameter = 'iss='.rawurlencode($issuer);
 
-        if ($this->isAuthorizationResponse($query)) {
-            return $this->rebuild($parts, $this->withIss($query, $issuer), $fragmentLooksLikeQuery ? $fragmentRaw : ($parts['fragment'] ?? null));
+        $params = $this->queryMap($query);
+        if ($this->isAuthorizationResponse($params)) {
+            if ($this->nonEmptyString($params, 'iss')) {
+                return $targetUrl;
+            }
+
+            return self::append($beforeFragment, $parameter).(null === $fragment ? '' : '#'.$fragment);
         }
 
-        if ($this->isAuthorizationResponse($fragment)) {
-            return $this->rebuild($parts, $parts['query'] ?? null, http_build_query($this->withIss($fragment, $issuer), '', '&', \PHP_QUERY_RFC3986));
+        $params = null !== $fragment && str_contains($fragment, '=') ? $this->queryMap($fragment) : [];
+        if ($this->isAuthorizationResponse($params)) {
+            if ($this->nonEmptyString($params, 'iss')) {
+                return $targetUrl;
+            }
+
+            return $beforeFragment.'#'.self::append((string) $fragment, $parameter);
         }
 
         return null;
     }
 
-    /**
-     * @param array<string, mixed> $params
-     *
-     * @return array<string, mixed>
-     */
-    private function withIss(array $params, string $issuer): array
+    private static function append(string $parameters, string $parameter): string
     {
-        if (!isset($params['iss']) || !\is_string($params['iss']) || '' === $params['iss']) {
-            $params['iss'] = $issuer;
-        }
-
-        return $params;
+        return $parameters.(str_ends_with($parameters, '&') ? '' : '&').$parameter;
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<mixed> $params
      */
     private function isAuthorizationResponse(array $params): bool
     {
@@ -61,7 +63,7 @@ final class AuthorizationResponseIssuer
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<mixed> $params
      */
     private function nonEmptyString(array $params, string $key): bool
     {
@@ -69,44 +71,13 @@ final class AuthorizationResponseIssuer
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
-    private function queryMap(?string $query): array
+    private function queryMap(string $query): array
     {
-        if (null === $query || '' === $query) {
-            return [];
-        }
-
         $params = [];
         parse_str($query, $params);
 
         return $params;
-    }
-
-    /**
-     * @param array<string, mixed> $parts
-     * @param array<string, mixed>|string|null $query
-     */
-    private function rebuild(array $parts, array|string|null $query, ?string $fragment): string
-    {
-        $scheme = isset($parts['scheme']) ? $parts['scheme'].'://' : '';
-        $user = $parts['user'] ?? '';
-        $pass = isset($parts['pass']) ? ':'.$parts['pass'] : '';
-        $auth = '' !== $user ? $user.$pass.'@' : '';
-        $host = $parts['host'] ?? '';
-        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
-        $path = $parts['path'] ?? '';
-
-        if (\is_array($query)) {
-            $queryString = [] === $query ? '' : '?'.http_build_query($query, '', '&', \PHP_QUERY_RFC3986);
-        } elseif (\is_string($query) && '' !== $query) {
-            $queryString = '?'.$query;
-        } else {
-            $queryString = '';
-        }
-
-        $fragmentString = \is_string($fragment) && '' !== $fragment ? '#'.$fragment : '';
-
-        return $scheme.$auth.$host.$port.$path.$queryString.$fragmentString;
     }
 }

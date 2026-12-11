@@ -49,6 +49,7 @@
 - Without `login_route`, anonymous users on an MCP authorize request are left to the firewall's entry point.
 - After consent, the user is sent back to the authorize URL as the client sent it, with the URL `client_id` of a CIMD client and the port of its localhost redirect URI, so the CIMD checks run again. The decision is bound to that query.
 - Two concurrent first authorize requests of a new CIMD client no longer end in a `500`: the request whose save fails gets a `503` with `Retry-After: 1`.
+- RFC 9207 `iss` is appended to the query or fragment of League's redirect as it is, so the rest of the client's redirect URI keeps its exact form (`tenant.id`, repeated names, encoded names).
 - An app with `framework.csrf_protection: false` can use the bundle again. Only the bundle's consent page needs CSRF protection, and it fails with a `LogicException` when it is used without.
 
 ## 1.2.0
