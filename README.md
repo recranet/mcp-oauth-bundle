@@ -34,7 +34,7 @@ oauth2:
     prefix: /oauth2
 ```
 
-That import covers well-known metadata, DCR `/register`, and consent. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
+That import covers well-known metadata, DCR `/register`, and consent. If your app already has some of these routes, import only the [route files](docs/configuration.md#routes) you need. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
 
 Enable at least one MCP HTTP server. Those HTTP paths are the resources this bundle protects.
 

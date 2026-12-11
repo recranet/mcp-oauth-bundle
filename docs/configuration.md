@@ -66,6 +66,23 @@ Set `public_base_url` to the public origin of the app. Without it, the issuer an
 
 HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
 
+## Routes
+
+`@McpOauthBundle/config/routes.yaml` imports every route of this bundle. To import only some of them, for example because your app already has its own authorization server metadata or consent page, import the files under `@McpOauthBundle/config/routes/` instead:
+
+| File | Routes | Import it when |
+|---|---|---|
+| `authorization_server_metadata.yaml` | `/.well-known/oauth-authorization-server` and `/{path}` | your app has no RFC 8414 metadata of its own (see [Authorization server metadata](#authorization-server-metadata)) |
+| `protected_resource_metadata.yaml` | `/.well-known/oauth-protected-resource` and `/{path}` | always |
+| `registration.yaml` | `{authorization_prefix}/register` | `dcr.enabled` is true |
+| `consent.yaml` | `{authorization_prefix}/consent` | `consent.entry_point` is this bundle's page (the default) |
+
+```yaml
+# config/routes/mcp_oauth.yaml
+mcp_oauth_protected_resource_metadata:
+    resource: '@McpOauthBundle/config/routes/protected_resource_metadata.yaml'
+```
+
 ## Scopes
 
 `scopes` lists the scopes of the MCP server. This bundle advertises them in `scopes_supported` of both metadata documents and in the `scope` of the WWW-Authenticate challenge, and sets them on the clients that CIMD and DCR create.

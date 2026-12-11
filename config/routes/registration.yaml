@@ -1,0 +1,4 @@
+mcp_oauth_register:
+    path: '%mcp_oauth.authorization_prefix%/register'
+    controller: Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController
+    methods: [POST]

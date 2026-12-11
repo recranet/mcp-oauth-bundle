@@ -1,33 +1,11 @@
-mcp_oauth_as_metadata:
-    path: /.well-known/oauth-authorization-server
-    controller: Recranet\McpOauthBundle\Controller\AuthorizationServerMetadataController
-    methods: [GET]
+mcp_oauth_authorization_server_metadata:
+    resource: routes/authorization_server_metadata.yaml
 
-mcp_oauth_as_metadata_path:
-    path: /.well-known/oauth-authorization-server/{path}
-    controller: Recranet\McpOauthBundle\Controller\AuthorizationServerMetadataController
-    methods: [GET]
-    requirements:
-        path: .+
+mcp_oauth_protected_resource_metadata:
+    resource: routes/protected_resource_metadata.yaml
 
-mcp_oauth_prm:
-    path: /.well-known/oauth-protected-resource
-    controller: Recranet\McpOauthBundle\Controller\ProtectedResourceMetadataController
-    methods: [GET]
+mcp_oauth_registration:
+    resource: routes/registration.yaml
 
-mcp_oauth_prm_path:
-    path: /.well-known/oauth-protected-resource/{path}
-    controller: Recranet\McpOauthBundle\Controller\ProtectedResourceMetadataController
-    methods: [GET]
-    requirements:
-        path: .+
-
-mcp_oauth_register:
-    path: '%mcp_oauth.authorization_prefix%/register'
-    controller: Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController
-    methods: [POST]
-
-mcp_oauth_consent:
-    path: '%mcp_oauth.authorization_prefix%/consent'
-    controller: Recranet\McpOauthBundle\Controller\ConsentController
-    methods: [GET, POST]
+mcp_oauth_consent_page:
+    resource: routes/consent.yaml

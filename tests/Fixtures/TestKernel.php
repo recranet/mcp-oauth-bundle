@@ -113,7 +113,11 @@ final class TestKernel extends Kernel
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
-        $routes->import('@McpOauthBundle/config/routes.yaml');
+        if ('split_routes' === $this->environment) {
+            $routes->import('@McpOauthBundle/config/routes/protected_resource_metadata.yaml');
+        } else {
+            $routes->import('@McpOauthBundle/config/routes.yaml');
+        }
         $routes->add('app_login', '/login')->controller(DummyLoginController::class);
         $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(['league.oauth2_server.controller.authorization', 'indexAction']);
         $routes->add('oauth2_token', '/oauth2/token')->controller(['league.oauth2_server.controller.token', 'indexAction'])->methods(['POST']);
