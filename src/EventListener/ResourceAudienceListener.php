@@ -59,6 +59,7 @@ final readonly class ResourceAudienceListener
         $response->headers->set('WWW-Authenticate', $this->wwwAuthenticateHeader->format(
             $this->issuerResolver->protectedResourceMetadataUrl($request),
             $this->settings->scopes,
+            'invalid_token',
         ));
         $event->setResponse($response);
     }

@@ -41,6 +41,12 @@ final readonly class WwwAuthenticateListener
             return;
         }
 
+        $response->headers->set('Access-Control-Expose-Headers', 'WWW-Authenticate');
+        $response->headers->remove('Mcp-Session-Id');
+        if (self::hasResourceMetadata($response)) {
+            return;
+        }
+
         $error = null;
         if (Response::HTTP_FORBIDDEN === $status) {
             $error = 'insufficient_scope';
@@ -53,7 +59,16 @@ final readonly class WwwAuthenticateListener
             $error,
         );
         $response->headers->set('WWW-Authenticate', $header);
-        $response->headers->set('Access-Control-Expose-Headers', 'WWW-Authenticate');
-        $response->headers->remove('Mcp-Session-Id');
+    }
+
+    private static function hasResourceMetadata(Response $response): bool
+    {
+        foreach ($response->headers->all('WWW-Authenticate') as $challenge) {
+            if (1 === preg_match('/(?:^|[\s,])resource_metadata\s*=/i', (string) $challenge)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

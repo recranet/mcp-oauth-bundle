@@ -77,7 +77,7 @@ HTTP paths come from mcp-bundle `mcp.servers.*.http.path`, and every HTTP server
 | File | Routes | Import it when |
 |---|---|---|
 | `authorization_server_metadata.yaml` | `/.well-known/oauth-authorization-server` and `/{path}` | your app has no RFC 8414 metadata of its own (see [Authorization server metadata](#authorization-server-metadata)) |
-| `protected_resource_metadata.yaml` | `/.well-known/oauth-protected-resource` and `/{path}` | always |
+| `protected_resource_metadata.yaml` | `/.well-known/oauth-protected-resource` and `/{path}` | your MCP firewall doesn't use Symfony's `resource_metadata` option (see [Symfony's protected resource metadata](#symfonys-protected-resource-metadata)) |
 | `registration.yaml` | `{authorization_prefix}/register` | `dcr.enabled` is true |
 | `consent.yaml` | `{authorization_prefix}/consent` | `consent.entry_point` is this bundle's page (the default) |
 
@@ -86,6 +86,10 @@ HTTP paths come from mcp-bundle `mcp.servers.*.http.path`, and every HTTP server
 mcp_oauth_protected_resource_metadata:
     resource: '@McpOauthBundle/config/routes/protected_resource_metadata.yaml'
 ```
+
+## Symfony's protected resource metadata
+
+Since Symfony 8.2, the `access_token` authenticator has a `resource_metadata` option. With it, the firewall serves its own RFC 9728 document and adds a `resource_metadata` parameter to its `WWW-Authenticate` challenge. When your MCP firewall uses that option, don't import `protected_resource_metadata.yaml`, because both would serve the same well-known path. This bundle leaves a challenge that already has a `resource_metadata` parameter as it is, and only writes its own challenge on MCP responses without one. Set its `resource` to the URL of the MCP endpoint and its `authorization_servers` to this bundle's issuer, so that both match the tokens and metadata this bundle produces.
 
 ## Authorization server metadata
 
