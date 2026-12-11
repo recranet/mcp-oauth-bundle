@@ -41,6 +41,11 @@ final readonly class LeagueClientSynchronizer
         return substr(hash('sha256', $clientIdUrl), 0, 32);
     }
 
+    public function hasCimdClient(string $clientIdUrl): bool
+    {
+        return null !== $this->clientManager?->find(self::hashClientId($clientIdUrl));
+    }
+
     public function persistFromCimd(string $clientIdUrl, ClientIdMetadataDocument $document): string
     {
         $identifier = self::hashClientId($clientIdUrl);

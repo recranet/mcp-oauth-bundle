@@ -29,6 +29,7 @@
 - MCP clients must send the RFC 8707 `resource` parameter on every authorize and token request, also when they refresh a token. A scope listed in `scopes` no longer marks a request as MCP, and a token issued without `resource` is rejected on the MCP endpoint.
 - The password grant is not supported for MCP clients anymore. Use the authorization code grant.
 - Client ID metadata documents are fetched without following redirects, from public addresses only, within 10 seconds and 5 KB.
+- A CIMD client is only stored when a logged-in user reaches League's authorize controller. A client that only calls the token endpoint with a URL `client_id` it never authorized gets `invalid_client`. Require login on League's authorize route in `access_control`, so anonymous users are sent to login before a client is stored.
 
 ## Consent
 

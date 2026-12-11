@@ -12,6 +12,7 @@ use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
 use Recranet\McpOauthBundle\Tests\Fixtures\CustomClient;
+use Recranet\McpOauthBundle\Tests\Fixtures\InMemoryClientManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
@@ -143,6 +144,18 @@ final class LeagueClientSynchronizerTest extends TestCase
         );
 
         self::assertCount(1, $client->getRedirectUris());
+    }
+
+    public function testFindsAStoredCimdClientByItsUrl(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $manager = new InMemoryClientManager();
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), $manager);
+
+        self::assertFalse($synchronizer->hasCimdClient($url));
+        $manager->save(new Client('Claude', LeagueClientSynchronizer::hashClientId($url), null));
+        self::assertTrue($synchronizer->hasCimdClient($url));
+        self::assertFalse((new LeagueClientSynchronizer($this->settings()))->hasCimdClient($url));
     }
 
     public function testHashClientIdFitsLeagueIdentifierColumn(): void
