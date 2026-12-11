@@ -139,6 +139,7 @@ If you share one League authorization server with non-MCP clients, they may use 
 - [Option reference](docs/configuration.md)
 - [RFC map](docs/rfc.md)
 - [DCR deprecation](docs/deprecations.md)
+- [Changelog](CHANGELOG.md) and [upgrading to 2.0](UPGRADE-2.0.md)
 
 ## License
 

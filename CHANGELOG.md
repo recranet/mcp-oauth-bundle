@@ -1,0 +1,57 @@
+# Changelog
+
+## 2.0.0 (unreleased)
+
+2.0 has breaking changes. [UPGRADE-2.0.md](UPGRADE-2.0.md) lists what to change for each of them.
+
+### Breaking changes
+
+- `public_base_url` is required unless `framework.trusted_hosts` is set; otherwise the container fails to compile (#5).
+- MCP authorize requests without an S256 `code_challenge` are rejected, for public and confidential clients alike (#4).
+- Only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP. A scope listed in `scopes` no longer does, so other clients of the same authorization server can use the same scope names. A token request without `resource`, also one with a refresh token, gets a token without the `resource` claim, which the MCP endpoint rejects. `McpRequestGuard::scopesIncludeMcp()` and the `$scopes` argument of `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` are removed.
+- The consent page only shows and approves the authorize request it was opened for, through an opaque `consent_id` in the session. The page no longer reads `client_name`, `redirect_host` or the authorize parameters from its query string (#1).
+- Dynamic client registration rejects custom redirect URI schemes that are not listed in `dcr.redirect_uri_schemes`, and limits the number and length of redirect URIs, the `client_name`, the `scope` and the request body (#6).
+- Fetching a client ID metadata document follows no redirects, blocks private and loopback addresses, stops after 10 seconds and 5 KB, and only accepts `https` or loopback `http` redirect URIs in the document (#7).
+- League's authorize and token endpoints are recognized by League's controllers instead of by a path under `authorization_prefix`. `authorization_prefix` now only places this bundle's register and consent routes. `McpRequestGuard::isAuthorizePath()`, `isTokenPath()`, `authorizePath()` and `tokenPath()`, and `IssuerResolver::authorizeUrl()` and `tokenUrl()` are removed.
+- The listener that issued MCP password grant tokens for the user of the current session is removed. MCP does not allow the password grant.
+- The bundle's consent page posts a `decision` field (`approve` or `deny`). An overridden `@McpOauth/consent.html.twig` must post `decision=approve` to approve.
+- The `McpOauthSettings` constructor no longer has the `$loginRoute`, `$redirectQueryParam` and `$consent` arguments, and `ConsentListener` no longer has the `PENDING_SESSION_KEY` and `APPROVED_SESSION_KEY` constants; use `ConsentDecisions` instead.
+
+### Deprecations
+
+- The `consent: page` and `consent: auto` strings. Remove `consent: page`; replace `consent: auto` with `consent: { auto_approve: true }`.
+- The `login_route` and `redirect_query_param` options. Require login on League's authorize route in `access_control` instead, so the firewall's entry point starts the login. Both options will be removed in the next major version.
+
+### Added
+
+- `consent.entry_point`: a `ConsentEntryPointInterface` service that asks for consent, with `ConsentDecisions` to record the user's decision from your own page. The bundle's page is the default entry point and has a Deny button.
+- `consent.auto_approve`, and `consent: false` to leave the decision to your own `AuthorizationRequestResolveEvent` listener. PKCE S256 is still required for MCP clients.
+- `cimd: false` and `dcr: false` turn CIMD and DCR off; `enabled: false` keeps working.
+- `resource_paths` sets the protected MCP paths when the mcp-bundle routes are imported with a prefix.
+- `AuthorizationServerMetadata::extend()` adds this bundle's fields to an authorization server metadata document that your app serves itself.
+- One route file per endpoint under `config/routes/`, so an app can import only the routes it needs. `config/routes.yaml` still imports all of them.
+- `dcr.redirect_uri_schemes` and `dcr.rate_limiter` (#6).
+- Dynamic client registration accepts `client_secret_basic` (#3).
+- Support for League OAuth2 Server Bundle 2.0, symfony/mcp-bundle 0.14 (#2) and 0.15.
+- GitHub Actions CI (#8).
+
+### Changed
+
+- CIMD and DCR create clients with the class set in `league_oauth2_server.client.classname`.
+- A stored CIMD client gets the new `client_name` and `redirect_uris` when its metadata document changes.
+- The resource claims are merged into the extra claims that other listeners set on the access token, instead of replacing them.
+- `scopes: []` leaves `scopes_supported` out of both metadata documents and `scope` out of the `WWW-Authenticate` challenge.
+- A `WWW-Authenticate` challenge that already has a `resource_metadata` parameter, such as the one of Symfony's `access_token` authenticator, is left as it is.
+- Without `login_route`, anonymous users on an MCP authorize request are left to the firewall's entry point.
+
+## 1.2.0
+
+- The query parameter that carries the authorize URL to the login page is configurable with `redirect_query_param`.
+
+## 1.1.0
+
+- Support for symfony/mcp-bundle 0.13.
+
+## 1.0.0
+
+- First release.
