@@ -8,6 +8,10 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 return static function (DefinitionConfigurator $definition): void {
     $definition
         ->rootNode()
+            ->validate()
+                ->ifTrue(static fn (array $config): bool => $config['dcr']['enabled'] && [] === $config['scopes'])
+                ->thenInvalid('Dynamic client registration needs at least one MCP scope in "mcp_oauth.scopes": with "scopes: []" a client that anyone can register would not be limited to the MCP scopes. Set "dcr: false" or list your MCP scopes.')
+            ->end()
             ->children()
                 ->scalarNode('authorization_prefix')
                     ->defaultValue('/oauth2')

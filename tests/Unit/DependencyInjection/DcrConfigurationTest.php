@@ -84,6 +84,22 @@ final class DcrConfigurationTest extends TestCase
         self::assertSame(['com.example.app'], $config['dcr']['redirect_uri_schemes']);
     }
 
+    public function testRejectsDcrWithoutMcpScopes(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Set "dcr: false" or list your MCP scopes.');
+
+        $this->processConfig(['scopes' => []]);
+    }
+
+    public function testAcceptsNoMcpScopesWithDcrOff(): void
+    {
+        $config = $this->processConfig(['scopes' => [], 'dcr' => false, 'consent' => false]);
+
+        self::assertSame([], $config['scopes']);
+        self::assertFalse($config['dcr']['enabled']);
+    }
+
     /**
      * @param array<string, mixed> $dcr
      *

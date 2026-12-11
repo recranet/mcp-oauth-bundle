@@ -20,6 +20,7 @@
 
   Both options still work in 2.0 but trigger a deprecation. While `login_route` is set, keep League's authorize route reachable for anonymous users (`PUBLIC_ACCESS`), as in 1.x. To use a different login for MCP, set the `entry_point` of the firewall.
 
+- If you set `scopes: []`, also set `dcr: false`. The configuration is rejected otherwise.
 - If your MCP clients register with a custom redirect URI scheme, such as a native app's `com.example.app`, list it in `dcr.redirect_uri_schemes`.
 - If you import League's routes under another prefix than `authorization_prefix`, nothing changes anymore: League's endpoints are found through their controllers. `authorization_prefix` now only places this bundle's register and consent routes.
 

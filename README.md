@@ -86,7 +86,7 @@ league_oauth2_server:
             entity_manager: default
 ```
 
-Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`), or set `mcp_oauth.scopes: []` when your scopes have nothing MCP-specific (see [Scopes](docs/configuration.md#scopes)). This bundle's RFC 8414 endpoint advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off, or serve your own metadata and add the MCP fields to it (see [Authorization server metadata](docs/configuration.md#authorization-server-metadata)).
+Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`), or set `mcp_oauth.scopes: []` and `dcr: false` when your scopes have nothing MCP-specific (see [Scopes](docs/configuration.md#scopes)). This bundle's RFC 8414 endpoint advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off, or serve your own metadata and add the MCP fields to it (see [Authorization server metadata](docs/configuration.md#authorization-server-metadata)).
 
 ```bash
 php bin/console league:oauth2-server:generate-keypair

@@ -16,6 +16,7 @@
 - The listener that issued MCP password grant tokens for the user of the current session is removed. MCP does not allow the password grant.
 - The bundle's consent page posts a `decision` field (`approve` or `deny`). An overridden `@McpOauth/consent.html.twig` must post `decision=approve` to approve.
 - A CIMD client is only created or updated when an MCP authorize request reaches League's authorize controller with a logged-in user. `CimdRequestListener` now runs on `kernel.controller`, after the firewall, instead of on `kernel.request` before it. An anonymous MCP authorize request with a URL `client_id` that does reach the controller is denied. The token endpoint no longer creates a client and fails with `invalid_client` for a CIMD client that was never authorized.
+- `scopes: []` requires `dcr: false`; the configuration is rejected otherwise. Without an MCP scope, a client that anyone can register would not be limited to the MCP scopes.
 - The `McpOauthSettings` constructor no longer has the `$loginRoute`, `$redirectQueryParam` and `$consent` arguments, and `ConsentListener` no longer has the `PENDING_SESSION_KEY` and `APPROVED_SESSION_KEY` constants; use `ConsentDecisions` instead.
 
 ### Deprecations

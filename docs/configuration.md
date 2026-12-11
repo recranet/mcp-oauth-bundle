@@ -130,7 +130,10 @@ They don't decide whether a request is MCP: only an RFC 8707 `resource` paramete
 Set `scopes: []` when your app has no MCP-specific scope, for example because its scopes come from a database:
 
 - `scopes_supported` and the `scope` of the challenge are left out.
-- clients created through CIMD or DCR get no scopes from this bundle, so League's default scopes or what your `PreSaveClientEvent` listener sets apply. DCR ignores the `scope` a client asks for.
+- clients created through CIMD get no scopes from this bundle, so League's default scopes or what your `CimdClientSaveEvent` or `PreSaveClientEvent` listener sets apply.
+- DCR must be off (`dcr: false`); the configuration is rejected otherwise, because a client that anyone can register would not be limited to the MCP scopes.
+
+This bundle can't carry `resource` from the authorize request over to the token request: League's authorization code and refresh token have no room for it. A token request with an MCP `resource` gets an MCP token, also for a code whose authorize request had no MCP `resource` and so skipped this bundle's consent and S256 checks. League denies an authorize request that no listener approves, so this takes a listener of your own that approves it: your `AuthorizationRequestResolveEvent` listener must decide on every authorize request of a client that can use the MCP server as if it targeted MCP.
 
 ## Login
 
