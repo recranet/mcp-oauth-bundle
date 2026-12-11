@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Functional;
+namespace Recranet\McpOauthBundle\Tests\Functional;
 
-use Omouren\McpOauthBundle\Tests\Fixtures\TestKernel;
+use Recranet\McpOauthBundle\Tests\Fixtures\TestKernel;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class MetadataEndpointTest extends WebTestCase

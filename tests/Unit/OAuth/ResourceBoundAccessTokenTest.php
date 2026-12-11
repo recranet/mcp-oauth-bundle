@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\OAuth;
+namespace Recranet\McpOauthBundle\Tests\Unit\OAuth;
 
 use DateTimeImmutable;
 use Lcobucci\JWT\Encoding\JoseEncoder;
@@ -10,7 +10,7 @@ use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Token\RegisteredClaims;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
-use Omouren\McpOauthBundle\OAuth\ResourceBoundAccessToken;
+use Recranet\McpOauthBundle\OAuth\ResourceBoundAccessToken;
 use PHPUnit\Framework\TestCase;
 
 final class ResourceBoundAccessTokenTest extends TestCase

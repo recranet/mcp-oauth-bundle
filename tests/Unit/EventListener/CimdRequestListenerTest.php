@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\EventListener;
+namespace Recranet\McpOauthBundle\Tests\Unit\EventListener;
 
-use Omouren\McpOauthBundle\Cimd\ClientIdMetadataResolver;
-use Omouren\McpOauthBundle\EventListener\CimdRequestListener;
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\CanonicalResourceUri;
-use Omouren\McpOauthBundle\OAuth\IssuerResolver;
-use Omouren\McpOauthBundle\OAuth\LeagueClientSynchronizer;
-use Omouren\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Cimd\ClientIdMetadataResolver;
+use Recranet\McpOauthBundle\EventListener\CimdRequestListener;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
+use Recranet\McpOauthBundle\OAuth\IssuerResolver;
+use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
+use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;

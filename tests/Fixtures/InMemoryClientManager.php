@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Fixtures;
+namespace Recranet\McpOauthBundle\Tests\Fixtures;
 
 use League\Bundle\OAuth2ServerBundle\Manager\ClientFilter;
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;

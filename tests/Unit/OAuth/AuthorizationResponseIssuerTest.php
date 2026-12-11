@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\OAuth;
+namespace Recranet\McpOauthBundle\Tests\Unit\OAuth;
 
-use Omouren\McpOauthBundle\OAuth\AuthorizationResponseIssuer;
+use Recranet\McpOauthBundle\OAuth\AuthorizationResponseIssuer;
 use PHPUnit\Framework\TestCase;
 
 final class AuthorizationResponseIssuerTest extends TestCase

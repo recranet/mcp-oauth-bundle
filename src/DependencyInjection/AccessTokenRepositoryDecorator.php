@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\DependencyInjection;
+namespace Recranet\McpOauthBundle\DependencyInjection;
 
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
-use Omouren\McpOauthBundle\OAuth\AccessTokenResourceClaims;
-use Omouren\McpOauthBundle\OAuth\ResourceBoundAccessToken;
+use Recranet\McpOauthBundle\OAuth\AccessTokenResourceClaims;
+use Recranet\McpOauthBundle\OAuth\ResourceBoundAccessToken;
 
 /**
  * Used on League 0.10, which cannot dispatch extra JWT claims.

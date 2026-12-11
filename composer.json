@@ -1,5 +1,5 @@
 {
-    "name": "omouren/mcp-oauth-bundle",
+    "name": "recranet/mcp-oauth-bundle",
     "description": "MCP OAuth 2.1 for Symfony (CIMD, RFC 8414/9728, DCR deprecated)",
     "license": "MIT",
     "type": "symfony-bundle",
@@ -50,12 +50,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Omouren\\McpOauthBundle\\": "src/"
+            "Recranet\\McpOauthBundle\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Omouren\\McpOauthBundle\\Tests\\": "tests/"
+            "Recranet\\McpOauthBundle\\Tests\\": "tests/"
         }
     }
 }

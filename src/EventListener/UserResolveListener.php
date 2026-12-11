@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\EventListener;
+namespace Recranet\McpOauthBundle\EventListener;
 
 use League\Bundle\OAuth2ServerBundle\Event\UserResolveEvent;
 use League\Bundle\OAuth2ServerBundle\OAuth2Events;
-use Omouren\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;

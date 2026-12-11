@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\EventListener;
+namespace Recranet\McpOauthBundle\Tests\Unit\EventListener;
 
-use Omouren\McpOauthBundle\EventListener\LoginRedirectListener;
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\CanonicalResourceUri;
-use Omouren\McpOauthBundle\OAuth\IssuerResolver;
-use Omouren\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
+use Recranet\McpOauthBundle\OAuth\IssuerResolver;
+use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;

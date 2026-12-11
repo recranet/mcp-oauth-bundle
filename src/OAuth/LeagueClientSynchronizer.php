@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\OAuth;
+namespace Recranet\McpOauthBundle\OAuth;
 
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
@@ -10,8 +10,8 @@ use League\Bundle\OAuth2ServerBundle\OAuth2Grants;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
-use Omouren\McpOauthBundle\Cimd\ClientIdMetadataDocument;
-use Omouren\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 final readonly class LeagueClientSynchronizer

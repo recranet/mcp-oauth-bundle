@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\OAuth;
+namespace Recranet\McpOauthBundle\Tests\Unit\OAuth;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\CanonicalResourceUri;
-use Omouren\McpOauthBundle\OAuth\IssuerResolver;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\CanonicalResourceUri;
+use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 

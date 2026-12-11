@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Controller;
+namespace Recranet\McpOauthBundle\Controller;
 
 use League\Bundle\OAuth2ServerBundle\OAuth2Grants;
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\LeagueClientSynchronizer;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +36,7 @@ final readonly class DynamicClientRegistrationController
         }
 
         trigger_deprecation(
-            'omouren/mcp-oauth-bundle',
+            'recranet/mcp-oauth-bundle',
             '0.1',
             'RFC 7591 Dynamic Client Registration is deprecated. Prefer Client ID Metadata Documents (CIMD).',
         );

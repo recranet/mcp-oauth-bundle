@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\EventListener;
+namespace Recranet\McpOauthBundle\EventListener;
 
-use Omouren\McpOauthBundle\Cimd\CimdException;
-use Omouren\McpOauthBundle\Cimd\ClientIdMetadataResolver;
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\LeagueClientSynchronizer;
-use Omouren\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\Cimd\CimdException;
+use Recranet\McpOauthBundle\Cimd\ClientIdMetadataResolver;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
+use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\OAuth;
+namespace Recranet\McpOauthBundle\Tests\Unit\OAuth;
 
-use Omouren\McpOauthBundle\OAuth\JwtClaimReader;
+use Recranet\McpOauthBundle\OAuth\JwtClaimReader;
 use PHPUnit\Framework\TestCase;
 
 final class JwtClaimReaderTest extends TestCase

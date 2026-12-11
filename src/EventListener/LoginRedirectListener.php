@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\EventListener;
+namespace Recranet\McpOauthBundle\EventListener;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\McpRequestGuard;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;

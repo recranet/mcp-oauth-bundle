@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\EventListener;
+namespace Recranet\McpOauthBundle\EventListener;
 
 use Lcobucci\JWT\Token\RegisteredClaims;
-use Omouren\McpOauthBundle\OAuth\AccessTokenResourceClaims;
+use Recranet\McpOauthBundle\OAuth\AccessTokenResourceClaims;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**

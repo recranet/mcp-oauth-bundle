@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle;
+namespace Recranet\McpOauthBundle;
 
-use Omouren\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
-use Omouren\McpOauthBundle\DependencyInjection\McpHttpPathPass;
+use Recranet\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
+use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;

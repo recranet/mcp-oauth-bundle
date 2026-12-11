@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Controller;
+namespace Recranet\McpOauthBundle\Controller;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
-use Omouren\McpOauthBundle\OAuth\IssuerResolver;
+use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 

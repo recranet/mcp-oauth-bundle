@@ -13,14 +13,14 @@ This bundle only touches MCP. Other routes and other League clients on the same 
 
 ## Getting started
 
-`composer require omouren/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app.
+`composer require recranet/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app.
 
 Register the bundle and import its routes:
 
 ```php
 // config/bundles.php
 return [
-    Omouren\McpOauthBundle\McpOauthBundle::class => ['all' => true],
+    Recranet\McpOauthBundle\McpOauthBundle::class => ['all' => true],
 ];
 ```
 

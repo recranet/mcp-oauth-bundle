@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Cimd;
+namespace Recranet\McpOauthBundle\Cimd;
 
 final class CimdException extends \RuntimeException
 {

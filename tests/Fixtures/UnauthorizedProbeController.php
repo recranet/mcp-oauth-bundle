@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Fixtures;
+namespace Recranet\McpOauthBundle\Tests\Fixtures;
 
 use Symfony\Component\HttpFoundation\Response;
 

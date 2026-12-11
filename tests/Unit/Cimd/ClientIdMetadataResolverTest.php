@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\Cimd;
+namespace Recranet\McpOauthBundle\Tests\Unit\Cimd;
 
-use Omouren\McpOauthBundle\Cimd\CimdException;
-use Omouren\McpOauthBundle\Cimd\ClientIdMetadataResolver;
-use Omouren\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\Cimd\CimdException;
+use Recranet\McpOauthBundle\Cimd\ClientIdMetadataResolver;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;

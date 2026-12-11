@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\OAuth;
+namespace Recranet\McpOauthBundle\OAuth;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class AccessTokenResourceClaims

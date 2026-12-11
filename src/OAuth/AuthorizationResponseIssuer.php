@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\OAuth;
+namespace Recranet\McpOauthBundle\OAuth;
 
 /**
  * RFC 9207: add `iss` to an authorization-code redirect (query or fragment).

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Fixtures;
+namespace Recranet\McpOauthBundle\Tests\Fixtures;
 
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
@@ -11,7 +11,7 @@ use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-use Omouren\McpOauthBundle\McpOauthBundle;
+use Recranet\McpOauthBundle\McpOauthBundle;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 

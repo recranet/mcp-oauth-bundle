@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle;
+namespace Recranet\McpOauthBundle;
 
 final readonly class McpOauthSettings
 {

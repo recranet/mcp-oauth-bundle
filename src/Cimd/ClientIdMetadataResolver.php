@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Cimd;
+namespace Recranet\McpOauthBundle\Cimd;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;

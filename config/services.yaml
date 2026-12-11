@@ -3,7 +3,7 @@ services:
         autowire: true
         autoconfigure: true
 
-    Omouren\McpOauthBundle\:
+    Recranet\McpOauthBundle\:
         resource: '../src/'
         exclude:
             - '../src/DependencyInjection/'
@@ -13,15 +13,15 @@ services:
             - '../src/Cimd/ClientIdMetadataDocument.php'
             - '../src/OAuth/ResourceBoundAccessToken.php'
 
-    Omouren\McpOauthBundle\Controller\:
+    Recranet\McpOauthBundle\Controller\:
         resource: '../src/Controller/'
         tags: ['controller.service_arguments']
 
-    Omouren\McpOauthBundle\Cimd\ClientIdMetadataResolver:
+    Recranet\McpOauthBundle\Cimd\ClientIdMetadataResolver:
         arguments:
             $cache: '@cache.app'
 
-    Omouren\McpOauthBundle\OAuth\LeagueClientSynchronizer:
+    Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer:
         arguments:
             $clientManager: '@?League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface'
             $passwordHasher: '@?league.oauth2_server.password_hasher'

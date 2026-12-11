@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\Tests\Unit\DependencyInjection;
+namespace Recranet\McpOauthBundle\Tests\Unit\DependencyInjection;
 
-use Omouren\McpOauthBundle\DependencyInjection\McpHttpPathPass;
+use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Exception\LogicException;
 

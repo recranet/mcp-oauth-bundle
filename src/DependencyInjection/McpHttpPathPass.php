@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Omouren\McpOauthBundle\DependencyInjection;
+namespace Recranet\McpOauthBundle\DependencyInjection;
 
-use Omouren\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
