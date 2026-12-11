@@ -235,6 +235,8 @@ A CIMD client is stored on its first MCP authorize request. Its metadata documen
 
 The token endpoint maps the URL `client_id` to the stored client and never creates or updates one. For a CIMD client that was never authorized, it fails with `invalid_client`.
 
+A metadata document can't know the port a native client listens on, so a CIMD client that lists `http://localhost/callback` may authorize with `http://localhost:<port>/callback`, as League already allows for `127.0.0.1` and `[::1]`. Only the port may differ: the scheme must be `http`, the host exactly `localhost`, and the path and query must match. League gets the listed URI on the authorize and token requests, so nothing is saved on the stored client, and your consent page sees the listed URI too. This bundle puts the port back in the `Location` of League's redirect. It keeps the port in the session until then, per client and `code_challenge`, so the authorize request needs both. The authorization code is bound to the listed URI, not to the port; PKCE binds it to the client that asked for it. DCR and other clients keep League's exact match.
+
 ## DCR hardening
 
 The register endpoint is public, so it only accepts:

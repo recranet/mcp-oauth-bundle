@@ -41,6 +41,7 @@
 
 - CIMD and DCR create clients with the class set in `league_oauth2_server.client.classname`.
 - A stored CIMD client gets the new `client_name` and `redirect_uris` when its metadata document changes.
+- A CIMD client that lists `http://localhost/<path>` may use that redirect URI with any port, as League already allows for `127.0.0.1` and `[::1]`. League gets the listed URI, and the port is put back in its redirect.
 - The resource claims are merged into the extra claims that other listeners set on the access token, instead of replacing them.
 - `scopes: []` leaves `scopes_supported` out of both metadata documents and `scope` out of the `WWW-Authenticate` challenge.
 - A `WWW-Authenticate` challenge that already has a `resource_metadata` parameter, such as the one of Symfony's `access_token` authenticator, is left as it is.
