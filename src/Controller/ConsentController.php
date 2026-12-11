@@ -15,7 +15,7 @@ final readonly class ConsentController
 {
     public function __construct(
         private Environment $twig,
-        private CsrfTokenManagerInterface $csrfTokenManager,
+        private ?CsrfTokenManagerInterface $csrfTokenManager,
         private ConsentDecisions $consentDecisions,
     ) {
     }
@@ -28,9 +28,11 @@ final readonly class ConsentController
             return $this->secure(new Response('Unknown or expired consent request.', Response::HTTP_BAD_REQUEST));
         }
 
+        $csrfTokenManager = $this->csrfTokenManager ?? throw new \LogicException('The MCP OAuth consent page requires CSRF protection. Enable "framework.csrf_protection", or set "mcp_oauth.consent.entry_point" to your own consent page.');
+
         if ($request->isMethod('POST')) {
             $token = (string) $request->request->get('_csrf_token', '');
-            if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('mcp_oauth_consent', $token))) {
+            if (!$csrfTokenManager->isTokenValid(new CsrfToken('mcp_oauth_consent', $token))) {
                 return $this->secure(new Response('Invalid CSRF token.', Response::HTTP_FORBIDDEN));
             }
 
@@ -49,7 +51,7 @@ final readonly class ConsentController
         $html = $this->twig->render('@McpOauth/consent.html.twig', [
             'client_name' => $consent->clientName,
             'redirect_host' => (string) parse_url($consent->redirectUri, \PHP_URL_HOST),
-            'csrf_token' => $this->csrfTokenManager->getToken('mcp_oauth_consent')->getValue(),
+            'csrf_token' => $csrfTokenManager->getToken('mcp_oauth_consent')->getValue(),
         ]);
 
         return $this->secure(new Response($html));

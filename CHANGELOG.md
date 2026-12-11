@@ -46,6 +46,7 @@
 - `scopes: []` leaves `scopes_supported` out of both metadata documents and `scope` out of the `WWW-Authenticate` challenge.
 - A `WWW-Authenticate` challenge that already has a `resource_metadata` parameter, such as the one of Symfony's `access_token` authenticator, is left as it is.
 - Without `login_route`, anonymous users on an MCP authorize request are left to the firewall's entry point.
+- An app with `framework.csrf_protection: false` can use the bundle again. Only the bundle's consent page needs CSRF protection, and it fails with a `LogicException` when it is used without.
 
 ## 1.2.0
 

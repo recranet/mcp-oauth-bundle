@@ -142,7 +142,7 @@ MCP authorize requests need a logged-in user. Require login on League's authoriz
 
 After login, this bundle asks the user to approve each MCP authorize request that has no decision yet. It keeps the request in the session under a random consent id, at most 5 per session, and calls the consent entry point with a `ConsentRequest`: the consent id, the client id and name, the requested scopes, the redirect URI and the authorize URL to send the user back to. A decision is used once, and only for an authorize request with exactly the same query, so a crafted link can't approve another client or another redirect URI.
 
-- By default, `PageConsentEntryPoint` redirects to this bundle's page at `{authorization_prefix}/consent`. Import `consent.yaml` for it.
+- By default, `PageConsentEntryPoint` redirects to this bundle's page at `{authorization_prefix}/consent`. Import `consent.yaml` for it. The page needs `framework.csrf_protection`.
 - `auto_approve: true` approves MCP authorize requests right after login, without calling the entry point.
 - `consent: false` registers no consent listener at all; see [below](#when-to-use-consent-false).
 
