@@ -7,6 +7,7 @@ namespace Recranet\McpOauthBundle\Controller;
 use League\Bundle\OAuth2ServerBundle\OAuth2Grants;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\AuthorizationServerMetadata;
 use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -111,10 +112,10 @@ final readonly class DynamicClientRegistrationController
         }
 
         $tokenEndpointAuthMethod = $payload['token_endpoint_auth_method'] ?? 'none';
-        if (!\is_string($tokenEndpointAuthMethod) || !\in_array($tokenEndpointAuthMethod, AuthorizationServerMetadataController::TOKEN_ENDPOINT_AUTH_METHODS, true)) {
+        if (!\is_string($tokenEndpointAuthMethod) || !\in_array($tokenEndpointAuthMethod, AuthorizationServerMetadata::TOKEN_ENDPOINT_AUTH_METHODS, true)) {
             return $this->error(
                 'invalid_client_metadata',
-                \sprintf('Supported token_endpoint_auth_method values are: %s.', implode(', ', AuthorizationServerMetadataController::TOKEN_ENDPOINT_AUTH_METHODS)),
+                \sprintf('Supported token_endpoint_auth_method values are: %s.', implode(', ', AuthorizationServerMetadata::TOKEN_ENDPOINT_AUTH_METHODS)),
             );
         }
 

@@ -4,14 +4,33 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\Tests\Functional;
 
+use Recranet\McpOauthBundle\OAuth\AuthorizationServerMetadata;
 use Recranet\McpOauthBundle\Tests\Fixtures\TestKernel;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class MetadataEndpointTest extends WebTestCase
 {
     protected static function getKernelClass(): string
     {
         return TestKernel::class;
+    }
+
+    public function testAppCanAddTheMcpFieldsToItsOwnMetadata(): void
+    {
+        self::bootKernel();
+        $metadata = self::getContainer()->get(AuthorizationServerMetadata::class);
+        self::assertInstanceOf(AuthorizationServerMetadata::class, $metadata);
+
+        $payload = $metadata->extend(Request::create('http://localhost/.well-known/oauth-authorization-server'), [
+            'grant_types_supported' => ['authorization_code', 'refresh_token', 'client_credentials'],
+            'token_endpoint_auth_methods_supported' => ['client_secret_basic'],
+        ]);
+
+        self::assertSame('https://mcp.example.test', $payload['issuer']);
+        self::assertSame(['authorization_code', 'refresh_token', 'client_credentials'], $payload['grant_types_supported']);
+        self::assertSame(['client_secret_basic', 'client_secret_post', 'none'], $payload['token_endpoint_auth_methods_supported']);
+        self::assertTrue($payload['client_id_metadata_document_supported']);
     }
 
     public function testAuthorizationServerMetadata(): void

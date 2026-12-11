@@ -83,6 +83,36 @@ mcp_oauth_protected_resource_metadata:
     resource: '@McpOauthBundle/config/routes/protected_resource_metadata.yaml'
 ```
 
+## Authorization server metadata
+
+When your app already serves `/.well-known/oauth-authorization-server`, for example because it has more grants or its scopes come from a database, don't import `authorization_server_metadata.yaml`. Add this bundle's fields to your own document with `AuthorizationServerMetadata::extend()`:
+
+```php
+use Recranet\McpOauthBundle\OAuth\AuthorizationServerMetadata;
+
+#[Route('/.well-known/oauth-authorization-server', methods: ['GET'])]
+public function metadata(Request $request, AuthorizationServerMetadata $metadata): JsonResponse
+{
+    return new JsonResponse($metadata->extend($request, [
+        'authorization_endpoint' => $this->generateUrl('oauth2_authorize', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        'token_endpoint' => $this->generateUrl('oauth2_token', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        'response_types_supported' => ['code'],
+        'grant_types_supported' => ['authorization_code', 'refresh_token', 'client_credentials'],
+        'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post'],
+        'scopes_supported' => $scopes,
+    ]));
+}
+```
+
+`extend()`:
+
+- sets `issuer` to this bundle's issuer: `public_base_url`, or the origin of the request. MCP clients check that the issuer is the same in this document, in `authorization_servers` of the protected resource metadata and in the RFC 9207 `iss` parameter, so the issuer always comes from this bundle. Build your endpoint URLs from the same origin.
+- adds `S256` to `code_challenge_methods_supported`.
+- adds `none` to `token_endpoint_auth_methods_supported` while CIMD is on, because CIMD clients are public, and `client_secret_basic`, `client_secret_post` and `none` while DCR is on.
+- sets `authorization_response_iss_parameter_supported`, `client_id_metadata_document_supported` and `registration_endpoint` when `issuer_identification`, `cimd.enabled` and `dcr.enabled` are on.
+
+Everything else, such as endpoints, grants and scopes, stays as your app wrote it.
+
 ## Scopes
 
 `scopes` lists the scopes of the MCP server. This bundle advertises them in `scopes_supported` of both metadata documents and in the `scope` of the WWW-Authenticate challenge, and sets them on the clients that CIMD and DCR create.
