@@ -67,6 +67,12 @@ Set `public_base_url` to the public origin of the app. Without it, the issuer an
 
 HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
 
+## Clients this bundle creates
+
+CIMD and DCR create League clients through League's client manager, with the class set in `league_oauth2_server.client.classname` (League's `Client` by default). A custom class must keep the `(name, identifier, secret)` constructor of League's `AbstractClient`.
+
+To fill in fields of your own client class, listen to League's `PreSaveClientEvent` (`OAuth2Events::PRE_SAVE_CLIENT`). League's Doctrine and in-memory client managers dispatch it before every save.
+
 ## DCR hardening
 
 The register endpoint is public, so it only accepts:

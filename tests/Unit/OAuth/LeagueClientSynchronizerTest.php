@@ -6,8 +6,10 @@ namespace Recranet\McpOauthBundle\Tests\Unit\OAuth;
 
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
 use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
+use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
+use Recranet\McpOauthBundle\Tests\Fixtures\CustomClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
@@ -79,6 +81,34 @@ final class LeagueClientSynchronizerTest extends TestCase
         );
 
         self::assertNull($credentials['client_secret']);
+    }
+
+    public function testCreatesCimdClientWithTheConfiguredClientClass(): void
+    {
+        $manager = $this->createMock(ClientManagerInterface::class);
+        $manager->method('find')->willReturn(null);
+        $manager->expects(self::once())
+            ->method('save')
+            ->with(self::isInstanceOf(CustomClient::class));
+
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), $manager, null, CustomClient::class);
+
+        $synchronizer->persistFromCimd(
+            'https://claude.ai/oauth/client-metadata.json',
+            new ClientIdMetadataDocument('https://claude.ai/oauth/client-metadata.json', 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
+        );
+    }
+
+    public function testCreatesDcrClientWithTheConfiguredClientClass(): void
+    {
+        $manager = $this->createMock(ClientManagerInterface::class);
+        $manager->expects(self::once())
+            ->method('save')
+            ->with(self::isInstanceOf(CustomClient::class));
+
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), $manager, null, CustomClient::class);
+
+        $synchronizer->persistFromDcr('Cursor', ['http://127.0.0.1:3000/callback'], 'none', ['authorization_code'], ['mcp']);
     }
 
     public function testHashClientIdFitsLeagueIdentifierColumn(): void

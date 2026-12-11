@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\OAuth;
 
 use League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface;
+use League\Bundle\OAuth2ServerBundle\Model\AbstractClient;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
 use League\Bundle\OAuth2ServerBundle\OAuth2Grants;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
@@ -16,10 +17,14 @@ use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 final readonly class LeagueClientSynchronizer
 {
+    /**
+     * @param class-string<AbstractClient> $clientClass
+     */
     public function __construct(
         private McpOauthSettings $settings,
         private ?ClientManagerInterface $clientManager = null,
         private ?PasswordHasherInterface $passwordHasher = null,
+        private string $clientClass = Client::class,
     ) {
     }
 
@@ -46,7 +51,7 @@ final readonly class LeagueClientSynchronizer
             return $identifier;
         }
 
-        $client = new Client($document->clientName, $identifier, null);
+        $client = new $this->clientClass($document->clientName, $identifier, null);
         $this->configurePublicClient($client, $document->redirectUris);
         $this->clientManager->save($client);
 
@@ -77,7 +82,7 @@ final readonly class LeagueClientSynchronizer
             ? $plainSecret
             : $this->passwordHasher->hash($plainSecret);
 
-        $client = new Client($name, $identifier, $storedSecret);
+        $client = new $this->clientClass($name, $identifier, $storedSecret);
         $this->configureClient($client, $redirectUris, $grantTypes, $scopes);
         $this->clientManager->save($client);
 
@@ -90,7 +95,7 @@ final readonly class LeagueClientSynchronizer
     /**
      * @param list<string> $redirectUris
      */
-    private function configurePublicClient(Client $client, array $redirectUris): void
+    private function configurePublicClient(AbstractClient $client, array $redirectUris): void
     {
         $this->configureClient(
             $client,
@@ -105,7 +110,7 @@ final readonly class LeagueClientSynchronizer
      * @param list<string> $grantTypes
      * @param list<string> $scopes
      */
-    private function configureClient(Client $client, array $redirectUris, array $grantTypes, array $scopes): void
+    private function configureClient(AbstractClient $client, array $redirectUris, array $grantTypes, array $scopes): void
     {
         $client->setActive(true);
         $client->setAllowPlainTextPkce(false);

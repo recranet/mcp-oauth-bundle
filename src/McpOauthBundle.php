@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle;
 
 use Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController;
+use Recranet\McpOauthBundle\DependencyInjection\LeagueClientClassPass;
 use Recranet\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
@@ -66,6 +67,7 @@ final class McpOauthBundle extends AbstractBundle
     {
         $container->addCompilerPass(new McpHttpPathPass());
         $container->addCompilerPass(new LeagueCompatibilityPass());
+        $container->addCompilerPass(new LeagueClientClassPass());
         $container->addCompilerPass(new PublicBaseUrlPass());
     }
 }
