@@ -12,7 +12,8 @@
     <p>This client is requesting access to your MCP server.</p>
     <form method="post">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Allow</button>
+        <button type="submit" name="decision" value="approve">Allow</button>
+        <button type="submit" name="decision" value="deny">Deny</button>
     </form>
 </body>
 </html>

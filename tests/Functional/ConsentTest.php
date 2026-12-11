@@ -7,6 +7,7 @@ namespace Recranet\McpOauthBundle\Tests\Functional;
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
+use Recranet\McpOauthBundle\Consent\ConsentDecisions;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\Tests\Fixtures\TestKernel;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -61,7 +62,7 @@ final class ConsentTest extends WebTestCase
         $client->request('POST', '/oauth2/consent?consent_id=forged&client_id=evil&scope=mcp');
 
         self::assertResponseStatusCodeSame(400);
-        self::assertFalse($client->getRequest()->getSession()->has(ConsentListener::APPROVED_SESSION_KEY));
+        self::assertFalse($client->getRequest()->getSession()->has(ConsentDecisions::DECISION_SESSION_KEY));
     }
 
     public function testApprovalReplaysStoredAuthorizeRequest(): void
@@ -77,12 +78,24 @@ final class ConsentTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Authorize Claude');
         self::assertStringNotContainsString('Evil', (string) $client->getResponse()->getContent());
 
-        $client->submit($crawler->filter('form')->form());
+        $client->submit($crawler->selectButton('Allow')->form());
 
         self::assertResponseRedirects('/oauth2/authorize?client_id=legit&redirect_uri=https://claude.ai/api/mcp/auth_callback&response_type=code&scope=mcp');
         $session = $client->getRequest()->getSession();
-        self::assertSame(self::AUTHORIZE_QUERY, $session->get(ConsentListener::APPROVED_SESSION_KEY));
-        self::assertSame([], $session->get(ConsentListener::PENDING_SESSION_KEY));
+        self::assertSame(['query' => self::AUTHORIZE_QUERY, 'approved' => true], $session->get(ConsentDecisions::DECISION_SESSION_KEY));
+        self::assertSame([], $session->get(ConsentDecisions::PENDING_SESSION_KEY));
+    }
+
+    public function testDenialIsRecordedForTheStoredAuthorizeRequest(): void
+    {
+        $client = self::createClient();
+        $this->seedPendingConsent($client, 'abc');
+
+        $crawler = $client->request('GET', '/oauth2/consent?consent_id=abc');
+        $client->submit($crawler->selectButton('Deny')->form());
+
+        self::assertResponseRedirects('/oauth2/authorize?client_id=legit&redirect_uri=https://claude.ai/api/mcp/auth_callback&response_type=code&scope=mcp');
+        self::assertSame(['query' => self::AUTHORIZE_QUERY, 'approved' => false], $client->getRequest()->getSession()->get(ConsentDecisions::DECISION_SESSION_KEY));
     }
 
     public function testApprovalRequiresValidCsrfToken(): void
@@ -93,7 +106,7 @@ final class ConsentTest extends WebTestCase
         $client->request('POST', '/oauth2/consent?consent_id=abc', ['_csrf_token' => 'nope']);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertFalse($client->getRequest()->getSession()->has(ConsentListener::APPROVED_SESSION_KEY));
+        self::assertFalse($client->getRequest()->getSession()->has(ConsentDecisions::DECISION_SESSION_KEY));
     }
 
     public function testFullRoundTripApprovesTheSameAuthorizeRequestOnce(): void
@@ -120,7 +133,7 @@ final class ConsentTest extends WebTestCase
 
         $crawler = $client->request('GET', $consentUrl);
         self::assertSelectorTextContains('h1', 'Authorize Claude');
-        $client->submit($crawler->filter('form')->form());
+        $client->submit($crawler->selectButton('Allow')->form());
         self::assertResponseStatusCodeSame(302);
         $replayUri = 'https://mcp.example.test'.$client->getResponse()->headers->get('Location');
         $session = $client->getRequest()->getSession();
@@ -174,11 +187,13 @@ final class ConsentTest extends WebTestCase
     private function seedPendingConsent(KernelBrowser $client, string $consentId): void
     {
         $session = $this->newSession($client);
-        $session->set(ConsentListener::PENDING_SESSION_KEY, [
+        $session->set(ConsentDecisions::PENDING_SESSION_KEY, [
             $consentId => [
                 'query' => self::AUTHORIZE_QUERY,
+                'client_id' => 'legit',
                 'client_name' => 'Claude',
-                'redirect_host' => 'claude.ai',
+                'scopes' => ['mcp'],
+                'redirect_uri' => 'https://claude.ai/api/mcp/auth_callback',
             ],
         ]);
         $session->save();

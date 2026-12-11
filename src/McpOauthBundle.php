@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle;
 
+use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
 use Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController;
 use Recranet\McpOauthBundle\DependencyInjection\LeagueClientClassPass;
 use Recranet\McpOauthBundle\DependencyInjection\LeagueCompatibilityPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
+use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -40,7 +42,6 @@ final class McpOauthBundle extends AbstractBundle
                 '$scopes' => $config['scopes'],
                 '$loginRoute' => $config['login_route'],
                 '$redirectQueryParam' => $config['redirect_query_param'],
-                '$consent' => $config['consent'],
                 '$cimdEnabled' => $config['cimd']['enabled'],
                 '$trustedDomains' => $config['cimd']['trusted_domains'],
                 '$dcrEnabled' => $config['dcr']['enabled'],
@@ -51,6 +52,16 @@ final class McpOauthBundle extends AbstractBundle
             ]);
 
         $container->import('../config/services.yaml');
+
+        $consent = $config['consent'];
+        $container->services()->alias(ConsentEntryPointInterface::class, $consent['entry_point']);
+        if ($consent['enabled']) {
+            $container->services()
+                ->get(ConsentListener::class)
+                ->arg('$autoApprove', $consent['auto_approve']);
+        } else {
+            $builder->removeDefinition(ConsentListener::class);
+        }
 
         $rateLimiter = $config['dcr']['rate_limiter'];
         if (null !== $rateLimiter && !interface_exists(RateLimiterFactoryInterface::class)) {

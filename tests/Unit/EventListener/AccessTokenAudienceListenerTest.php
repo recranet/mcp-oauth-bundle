@@ -52,7 +52,6 @@ final class AccessTokenAudienceListenerTest extends TestCase
             scopes: ['mcp'],
             loginRoute: 'app_login',
             redirectQueryParam: '_target_path',
-            consent: 'page',
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,

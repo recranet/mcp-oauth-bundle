@@ -50,14 +50,15 @@ mcp:
             registry: '*'
 ```
 
-Point this bundle at your existing login (a Symfony route name, not a URL) and set the public origin used as OAuth issuer. `consent: auto` skips the consent page after login; the default `page` renders one at `{authorization_prefix}/consent`.
+Point this bundle at your existing login (a Symfony route name, not a URL) and set the public origin used as OAuth issuer. After login, the bundle asks for consent on its own page at `{authorization_prefix}/consent`. Set `consent.auto_approve: true` to skip it, `consent.entry_point` to use your own page, or `consent: false` when your app already decides in its own League listener (see [Consent](docs/configuration.md#consent)).
 
 ```yaml
 # config/packages/mcp_oauth.yaml
 mcp_oauth:
     login_route: app_login
     public_base_url: https://mcp.example.com   # or configure framework.trusted_hosts
-    # consent: auto
+    # consent:
+    #     auto_approve: true
 ```
 
 The full option list is in [docs/configuration.md](docs/configuration.md).

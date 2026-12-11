@@ -126,7 +126,6 @@ final class McpRequestGuardTest extends TestCase
             scopes: ['mcp'],
             loginRoute: 'app_login',
             redirectQueryParam: '_target_path',
-            consent: 'auto',
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,

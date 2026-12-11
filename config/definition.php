@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 
 return static function (DefinitionConfigurator $definition): void {
@@ -27,9 +28,34 @@ return static function (DefinitionConfigurator $definition): void {
                     ->cannotBeEmpty()
                     ->info('Query parameter appended to the login URL with the MCP authorize request URI. Symfony form_login uses _target_path.')
                 ->end()
-                ->enumNode('consent')
-                    ->values(['page', 'auto'])
-                    ->defaultValue('page')
+                ->arrayNode('consent')
+                    ->info('Asks the user to approve MCP authorize requests. Set to false when the app decides in its own AuthorizationRequestResolveEvent listener.')
+                    ->canBeDisabled()
+                    ->beforeNormalization()
+                        ->ifInArray(['page', 'auto'])
+                        ->then(static function (string $mode): array {
+                            if ('auto' === $mode) {
+                                trigger_deprecation('recranet/mcp-oauth-bundle', '2.0', 'Setting "mcp_oauth.consent" to "auto" is deprecated, set "mcp_oauth.consent.auto_approve" to true instead.');
+
+                                return ['auto_approve' => true];
+                            }
+
+                            trigger_deprecation('recranet/mcp-oauth-bundle', '2.0', 'Setting "mcp_oauth.consent" to "page" is deprecated, remove the option to use the consent page.');
+
+                            return [];
+                        })
+                    ->end()
+                    ->children()
+                        ->scalarNode('entry_point')
+                            ->defaultValue(PageConsentEntryPoint::class)
+                            ->cannotBeEmpty()
+                            ->info('Service id of the Recranet\\McpOauthBundle\\Consent\\ConsentEntryPointInterface that asks the user for consent.')
+                        ->end()
+                        ->booleanNode('auto_approve')
+                            ->defaultFalse()
+                            ->info('Approve MCP authorize requests after login without asking the user.')
+                        ->end()
+                    ->end()
                 ->end()
                 ->arrayNode('cimd')
                     ->addDefaultsIfNotSet()

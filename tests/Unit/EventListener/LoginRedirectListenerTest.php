@@ -80,7 +80,6 @@ final class LoginRedirectListenerTest extends TestCase
             scopes: ['mcp'],
             loginRoute: 'app_login',
             redirectQueryParam: $redirectQueryParam,
-            consent: 'page',
             cimdEnabled: true,
             trustedDomains: [],
             dcrEnabled: true,

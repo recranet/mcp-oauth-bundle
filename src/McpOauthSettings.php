@@ -18,7 +18,6 @@ final readonly class McpOauthSettings
         public array $scopes,
         public string $loginRoute,
         public string $redirectQueryParam,
-        public string $consent,
         public bool $cimdEnabled,
         public array $trustedDomains,
         public bool $dcrEnabled,

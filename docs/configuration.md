@@ -10,7 +10,9 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | `scopes` | string[] | `[mcp]` | no |
 | `login_route` | string | | yes |
 | `redirect_query_param` | string | `_target_path` | no |
-| `consent` | `page` or `auto` | `page` | no |
+| `consent.enabled` | bool | `true` | no |
+| `consent.entry_point` | service id | `Recranet\McpOauthBundle\Consent\PageConsentEntryPoint` | no |
+| `consent.auto_approve` | bool | `false` | no |
 | `cimd.enabled` | bool | `true` | no |
 | `cimd.trusted_domains` | string[] | claude.ai, vscode.dev, cursor.com | no |
 | `dcr.enabled` | bool | `true` | no |
@@ -35,8 +37,12 @@ mcp_oauth:
     # Keep _target_path for Symfony form_login; change it if your login reads another name.
     redirect_query_param: _target_path
 
-    # page = Twig consent; auto = approve after login.
-    consent: page
+    # false: your own AuthorizationRequestResolveEvent listener decides; see "Consent" below.
+    consent:
+        # Service that asks the user for consent. The default redirects to this bundle's consent page.
+        entry_point: Recranet\McpOauthBundle\Consent\PageConsentEntryPoint
+        # Approve MCP authorize requests right after login, without asking.
+        auto_approve: false
 
     cimd:
         enabled: true
@@ -65,6 +71,69 @@ League's authorize and token endpoints are found through League's controllers an
 Set `public_base_url` to the public origin of the app. Without it, the issuer and the MCP resource URIs are built from the request `Host` header and the metadata is cached publicly, so anyone could poison a shared cache with a forged host. Leaving it empty is only allowed when [`framework.trusted_hosts`](https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts) is configured; otherwise the container fails to compile. Behind a reverse proxy, also configure Symfony `trusted_proxies`.
 
 HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
+
+## Consent
+
+After login, this bundle asks the user to approve each MCP authorize request that has no decision yet. It keeps the request in the session under a random consent id, at most 5 per session, and calls the consent entry point with a `ConsentRequest`: the consent id, the client id and name, the requested scopes, the redirect URI and the authorize URL to send the user back to. A decision is used once, and only for an authorize request with exactly the same query, so a crafted link can't approve another client or another redirect URI.
+
+- By default, `PageConsentEntryPoint` redirects to this bundle's page at `{authorization_prefix}/consent`. Import `consent.yaml` for it.
+- `auto_approve: true` approves MCP authorize requests right after login, without calling the entry point.
+- `consent: false` registers no consent listener at all; see [below](#when-to-use-consent-false).
+
+### Your own consent page
+
+Implement `ConsentEntryPointInterface`, set its service id in `consent.entry_point`, and record the user's decision with the `ConsentDecisions` service:
+
+```php
+use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
+use Recranet\McpOauthBundle\Consent\ConsentRequest;
+
+final readonly class McpConsentEntryPoint implements ConsentEntryPointInterface
+{
+    public function __construct(private UrlGeneratorInterface $urlGenerator)
+    {
+    }
+
+    public function start(Request $request, ConsentRequest $consent): Response
+    {
+        return new RedirectResponse($this->urlGenerator->generate('app_mcp_consent', ['consentId' => $consent->id]));
+    }
+}
+```
+
+```php
+use Recranet\McpOauthBundle\Consent\ConsentDecisions;
+
+#[Route('/mcp-consent/{consentId}', name: 'app_mcp_consent', methods: ['GET', 'POST'])]
+public function consent(Request $request, string $consentId, ConsentDecisions $consentDecisions): Response
+{
+    $consent = $consentDecisions->find($consentId) ?? throw $this->createNotFoundException();
+
+    if ($request->isMethod('POST') && $this->isCsrfTokenValid('mcp_consent', $request->request->getString('_token'))) {
+        $consent = 'approve' === $request->request->getString('decision')
+            ? $consentDecisions->approve($consentId)
+            : $consentDecisions->deny($consentId);
+
+        return $this->redirect($consent->authorizeUrl);
+    }
+
+    return $this->render('mcp/consent.html.twig', ['consent' => $consent]);
+}
+```
+
+```yaml
+mcp_oauth:
+    consent:
+        entry_point: App\Security\McpConsentEntryPoint
+```
+
+`find()` returns null and `approve()` and `deny()` throw an `InvalidArgumentException` when the consent id is unknown or already decided. When the user is back on the authorize URL, this bundle approves the request, or denies it so that League redirects to the client with `access_denied`. Show only what the `ConsentRequest` holds, never names or URLs from the query string. Like this bundle's page, require login on the page in `access_control`, protect the form with a CSRF token, and send `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and `Cache-Control: no-store`.
+
+### When to use `consent: false`
+
+Use it when your app already resolves League's `AuthorizationRequestResolveEvent` for all its clients. League stops the event at the first listener that approves, denies or sets a response, so with consent on, only one of the two listeners would decide. With `consent: false`, your listener decides for MCP clients too, and it must bind the decision to the request it was shown for. MCP authorize requests without an S256 code challenge are still rejected, also when your consent action forwards to League's authorize controller.
+
+`consent: page` and `consent: auto` are deprecated. Remove `consent: page`, and replace `consent: auto` with `consent: { auto_approve: true }`.
 
 ## Clients this bundle creates
 

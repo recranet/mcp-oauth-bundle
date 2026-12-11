@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Recranet\McpOauthBundle\Tests\Unit\DependencyInjection;
+
+use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
+use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
+use Recranet\McpOauthBundle\EventListener\ConsentListener;
+use Recranet\McpOauthBundle\EventListener\PkceListener;
+use Recranet\McpOauthBundle\McpOauthBundle;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+final class McpOauthExtensionTest extends TestCase
+{
+    public function testAsksForConsentOnTheBundlePageByDefault(): void
+    {
+        $container = $this->load([]);
+
+        self::assertFalse($container->getDefinition(ConsentListener::class)->getArgument('$autoApprove'));
+        self::assertSame(PageConsentEntryPoint::class, (string) $container->getAlias(ConsentEntryPointInterface::class));
+    }
+
+    public function testUsesTheConfiguredConsentEntryPoint(): void
+    {
+        $container = $this->load(['consent' => ['entry_point' => 'app.consent_entry_point']]);
+
+        self::assertSame('app.consent_entry_point', (string) $container->getAlias(ConsentEntryPointInterface::class));
+    }
+
+    public function testAutoApprovesConsent(): void
+    {
+        self::assertTrue($this->load(['consent' => ['auto_approve' => true]])->getDefinition(ConsentListener::class)->getArgument('$autoApprove'));
+    }
+
+    public function testLeavesConsentToTheAppWhenDisabled(): void
+    {
+        $container = $this->load(['consent' => false]);
+
+        self::assertFalse($container->hasDefinition(ConsentListener::class));
+        self::assertTrue($container->hasDefinition(PkceListener::class));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string}>
+     */
+    public static function deprecatedConsentModes(): iterable
+    {
+        yield 'page' => ['page', false, 'Setting "mcp_oauth.consent" to "page" is deprecated, remove the option to use the consent page.'];
+        yield 'auto' => ['auto', true, 'Setting "mcp_oauth.consent" to "auto" is deprecated, set "mcp_oauth.consent.auto_approve" to true instead.'];
+    }
+
+    #[DataProvider('deprecatedConsentModes')]
+    public function testMapsTheDeprecatedConsentModes(string $mode, bool $autoApprove, string $deprecation): void
+    {
+        [$container, $deprecations] = $this->loadCollectingDeprecations(['consent' => $mode]);
+
+        self::assertSame($autoApprove, $container->getDefinition(ConsentListener::class)->getArgument('$autoApprove'));
+        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: '.$deprecation, $deprecations);
+    }
+
+    public function testRejectsAnUnknownConsentMode(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->load(['consent' => 'app']);
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return array{ContainerBuilder, list<string>}
+     */
+    private function loadCollectingDeprecations(array $config): array
+    {
+        $deprecations = [];
+        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_USER_DEPRECATED);
+        try {
+            $container = $this->load($config);
+        } finally {
+            restore_error_handler();
+        }
+
+        return [$container, $deprecations];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function load(array $config): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.environment', 'test');
+        $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+        $extension = (new McpOauthBundle())->getContainerExtension();
+        self::assertNotNull($extension);
+        $extension->load([['login_route' => 'app_login', 'public_base_url' => 'https://mcp.example.test'] + $config], $container);
+
+        return $container;
+    }
+}

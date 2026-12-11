@@ -83,7 +83,6 @@ final class CimdRequestListenerTest extends TestCase
             scopes: ['mcp'],
             loginRoute: 'app_login',
             redirectQueryParam: '_target_path',
-            consent: 'page',
             cimdEnabled: true,
             trustedDomains: ['claude.ai'],
             dcrEnabled: true,
