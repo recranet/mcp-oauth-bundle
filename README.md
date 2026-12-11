@@ -125,7 +125,7 @@ Behind a reverse proxy, set `mcp_oauth.public_base_url` to the public origin (an
 
 Kernel listeners are registered globally, but they return immediately unless the request is MCP:
 
-- exact `mcp.servers.*.http.path` (trailing slash allowed, not `/_mcp-admin`)
+- exact `mcp.servers.*.http.path`, or `mcp_oauth.resource_paths` when set (trailing slash allowed, not `/_mcp-admin`)
 - League's authorize or token controller (also when the app forwards to it from its own consent action), and the request targets MCP: its RFC 8707 `resource` parameter is the canonical MCP URI
 
 WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. Login redirect, `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.

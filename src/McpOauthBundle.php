@@ -35,10 +35,9 @@ final class McpOauthBundle extends AbstractBundle
         $prefix = rtrim((string) $config['authorization_prefix'], '/');
         $builder->setParameter('mcp_oauth.authorization_prefix', $prefix);
 
-        // $resourcePaths comes from mcp.servers.*.http.path, resolved by McpHttpPathPass.
         $builder->register(McpOauthSettings::class)
             ->setArguments([
-                '$resourcePaths' => [],
+                '$resourcePaths' => McpHttpPathPass::normalizePaths($config['resource_paths']),
                 '$authorizationPrefix' => $prefix,
                 '$scopes' => $config['scopes'],
                 '$cimdEnabled' => $config['cimd']['enabled'],

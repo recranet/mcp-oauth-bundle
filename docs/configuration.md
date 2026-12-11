@@ -7,6 +7,7 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | Key | Type | Default | Required |
 |---|---|---|---|
 | `authorization_prefix` | string | `/oauth2` | no |
+| `resource_paths` | string[] | `[]` (read from `mcp.servers.*.http.path`) | no |
 | `scopes` | string[] | `[mcp]` | no |
 | `login_route` | string or null | `null` | no, deprecated (see [Login](#login)) |
 | `redirect_query_param` | string | `_target_path` | no, deprecated (see [Login](#login)) |
@@ -26,6 +27,9 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 mcp_oauth:
     # Prefix of this bundle's register and consent routes.
     authorization_prefix: /oauth2
+
+    # Paths of the protected MCP HTTP endpoints. Empty: read from mcp.servers.*.http.path.
+    resource_paths: []
 
     # Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD and DCR create.
     # [] advertises no scopes and leaves the scopes of those clients to League; see "Scopes" below.
@@ -64,7 +68,7 @@ League's authorize and token endpoints are found through League's controllers an
 
 Set `public_base_url` to the public origin of the app. Without it, the issuer and the MCP resource URIs are built from the request `Host` header and the metadata is cached publicly, so anyone could poison a shared cache with a forged host. Leaving it empty is only allowed when [`framework.trusted_hosts`](https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts) is configured; otherwise the container fails to compile. Behind a reverse proxy, also configure Symfony `trusted_proxies`.
 
-HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
+HTTP paths come from mcp-bundle `mcp.servers.*.http.path`, and every HTTP server is a protected resource. When you import the mcp-bundle routes with a prefix or host, those paths are not the real ones: list the paths the endpoints are served at in `resource_paths`, which then replaces what is read from `mcp.servers`. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
 
 ## Routes
 

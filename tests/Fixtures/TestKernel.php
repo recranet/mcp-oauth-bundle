@@ -94,6 +94,9 @@ final class TestKernel extends Kernel
                 'rate_limiter' => 'mcp_oauth_register',
             ];
         }
+        if ('resource_paths' === $this->environment) {
+            $mcpOauthConfig['resource_paths'] = ['/api/_mcp'];
+        }
         $container->extension('mcp_oauth', $mcpOauthConfig);
         $container->services()
             ->set(UnauthorizedProbeController::class)
@@ -122,6 +125,7 @@ final class TestKernel extends Kernel
         $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(['league.oauth2_server.controller.authorization', 'indexAction']);
         $routes->add('oauth2_token', '/oauth2/token')->controller(['league.oauth2_server.controller.token', 'indexAction'])->methods(['POST']);
         $routes->add('app_consent', '/app/consent')->controller(ForwardingConsentController::class)->methods(['POST']);
+        $routes->add('mcp_probe_prefixed', '/api/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
         $routes->add('mcp_probe', '/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
     }
 }

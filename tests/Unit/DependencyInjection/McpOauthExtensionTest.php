@@ -10,6 +10,7 @@ use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
 use Recranet\McpOauthBundle\McpOauthBundle;
+use Recranet\McpOauthBundle\McpOauthSettings;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -106,6 +107,22 @@ final class McpOauthExtensionTest extends TestCase
         }
 
         return [$container, $deprecations];
+    }
+
+    public function testAppCanSetTheResourcePaths(): void
+    {
+        self::assertSame([], $this->load([])->getDefinition(McpOauthSettings::class)->getArgument('$resourcePaths'));
+        self::assertSame(
+            ['/api/_mcp'],
+            $this->load(['resource_paths' => ['/api/_mcp/']])->getDefinition(McpOauthSettings::class)->getArgument('$resourcePaths'),
+        );
+    }
+
+    public function testRejectsAResourcePathWithoutLeadingSlash(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->load(['resource_paths' => ['api/_mcp']]);
     }
 
     /**
