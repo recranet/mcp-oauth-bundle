@@ -28,6 +28,7 @@ mcp_oauth:
     authorization_prefix: /oauth2
 
     # Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD and DCR create.
+    # [] advertises no scopes and leaves the scopes of those clients to League; see "Scopes" below.
     scopes: [mcp]
 
     # false: your own AuthorizationRequestResolveEvent listener decides; see "Consent" below.
@@ -64,6 +65,17 @@ League's authorize and token endpoints are found through League's controllers an
 Set `public_base_url` to the public origin of the app. Without it, the issuer and the MCP resource URIs are built from the request `Host` header and the metadata is cached publicly, so anyone could poison a shared cache with a forged host. Leaving it empty is only allowed when [`framework.trusted_hosts`](https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts) is configured; otherwise the container fails to compile. Behind a reverse proxy, also configure Symfony `trusted_proxies`.
 
 HTTP paths come from mcp-bundle `mcp.servers.*.http.path` (not from this bundle). Every HTTP server is a protected resource. The firewall `pattern` is written in the app (`^/_mcp`, or a regex covering several paths).
+
+## Scopes
+
+`scopes` lists the scopes of the MCP server. This bundle advertises them in `scopes_supported` of both metadata documents and in the `scope` of the WWW-Authenticate challenge, and sets them on the clients that CIMD and DCR create.
+
+They don't decide whether a request is MCP: only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP, so other clients of the same authorization server can use the same scope names. MCP clients must send `resource` on both authorize and token requests, also when they refresh a token. A token request without it gets a token without the `resource` claim, which the MCP endpoint rejects while `resource_indicators` is on, and the URL `client_id` of a CIMD client is not recognized on it.
+
+Set `scopes: []` when your app has no MCP-specific scope, for example because its scopes come from a database:
+
+- `scopes_supported` and the `scope` of the challenge are left out.
+- clients created through CIMD or DCR get no scopes from this bundle, so League's default scopes or what your `PreSaveClientEvent` listener sets apply. DCR ignores the `scope` a client asks for.
 
 ## Login
 

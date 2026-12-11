@@ -19,12 +19,16 @@ final readonly class ProtectedResourceMetadataController
 
     public function __invoke(Request $request): JsonResponse
     {
-        $response = new JsonResponse([
+        $payload = [
             'resource' => $this->issuerResolver->resource($request),
             'authorization_servers' => [$this->issuerResolver->issuer($request)],
             'bearer_methods_supported' => ['header'],
-            'scopes_supported' => $this->settings->scopes,
-        ]);
+        ];
+        if ([] !== $this->settings->scopes) {
+            $payload['scopes_supported'] = $this->settings->scopes;
+        }
+
+        $response = new JsonResponse($payload);
         $response->headers->set('Access-Control-Allow-Origin', '*');
         $response->headers->set('Cache-Control', 'public, max-age=3600');
 

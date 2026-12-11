@@ -40,8 +40,11 @@ final readonly class AuthorizationServerMetadataController
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported' => ['S256'],
             'token_endpoint_auth_methods_supported' => self::TOKEN_ENDPOINT_AUTH_METHODS,
-            'scopes_supported' => $this->settings->scopes,
         ];
+
+        if ([] !== $this->settings->scopes) {
+            $payload['scopes_supported'] = $this->settings->scopes;
+        }
 
         if ($this->settings->issuerIdentification) {
             $payload['authorization_response_iss_parameter_supported'] = true;
