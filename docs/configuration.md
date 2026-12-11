@@ -203,6 +203,8 @@ CIMD and DCR create League clients through League's client manager, with the cla
 
 To fill in fields of your own client class, listen to League's `PreSaveClientEvent` (`OAuth2Events::PRE_SAVE_CLIENT`). League's Doctrine and in-memory client managers dispatch it before every save.
 
+A CIMD client is stored on its first MCP authorize or token request. Its metadata document is cached for 5 minutes. When the document is fetched again and its `client_name` or `redirect_uris` changed, the stored client gets the new name and redirect URIs, so a redirect URI the client removed is no longer accepted. Nothing else on the client changes. That save dispatches `PreSaveClientEvent` again, so make your listener keep the values it should not overwrite. When the document can't be fetched, the request fails with `invalid_client` and the stored client stays as it is.
+
 ## DCR hardening
 
 The register endpoint is public, so it only accepts:
