@@ -2,7 +2,10 @@
 
 ## Requirements
 
-- On League OAuth2 Server Bundle 0.10, upgrade to League OAuth2 Server Bundle 1.2 or later first (it needs Symfony 7.4 or 8), and follow League's own upgrade notes. This bundle needs League 1.2 or 2.0 and Symfony 7.4 or 8.
+- On League OAuth2 Server Bundle 0.10, upgrade to League OAuth2 Server Bundle 1.2 or later first (it needs Symfony 7.4 or 8), and follow League's own upgrade notes. This bundle needs League 1.2 or 2.0 and Symfony 7.4, or 8.1 and later.
+- On Symfony 8.0, upgrade to Symfony 8.1 or later. On Symfony 7.4 or 8.1, update symfony/http-client and symfony/routing to 7.4.24 or 8.1.12, and symfony/http-foundation to 7.4.23 or 8.1.11, or later.
+- On symfony/mcp-bundle 0.13 or 0.14, upgrade to symfony/mcp-bundle 0.15 (with mcp/sdk 0.9) and follow its own upgrade notes.
+- If you use `dcr.rate_limiter` with symfony/rate-limiter 7.2 or older, upgrade symfony/rate-limiter.
 
 ## Configuration
 

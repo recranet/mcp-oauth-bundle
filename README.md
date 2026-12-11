@@ -13,7 +13,7 @@ This bundle only touches MCP. Other routes and other League clients on the same 
 
 ## Getting started
 
-`composer require recranet/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app.
+`composer require recranet/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app. The bundle needs PHP 8.2 or later, Symfony 7.4 or 8.1 and later, symfony/mcp-bundle 0.15 and League OAuth2 Server Bundle 1.2 or 2.0.
 
 Register the bundle and import its routes:
 
