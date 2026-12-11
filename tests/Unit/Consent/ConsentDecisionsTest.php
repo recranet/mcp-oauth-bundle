@@ -8,6 +8,7 @@ use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Recranet\McpOauthBundle\Consent\ConsentDecisions;
+use Recranet\McpOauthBundle\EventListener\CimdRequestListener;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -49,6 +50,31 @@ final class ConsentDecisionsTest extends TestCase
         $this->consentDecisions->deny($this->open());
 
         self::assertFalse($this->consentDecisions->takeDecision($this->request));
+    }
+
+    public function testUsesTheQueryTheClientSentBeforeCimdRewroteIt(): void
+    {
+        $sent = ['scope' => 'mcp', 'client_id' => 'https://claude.ai/client', 'redirect_uri' => 'http://localhost:57121/callback', 'response_type' => 'code'];
+        $this->request->attributes->set(CimdRequestListener::ORIGINAL_QUERY_ATTRIBUTE, $sent);
+
+        $consent = $this->consentDecisions->approve($this->open());
+        $rewritten = Request::create('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&response_type=code');
+        $rewritten->setSession($this->request->getSession());
+
+        self::assertSame('/oauth2/authorize?'.http_build_query(['client_id' => 'https://claude.ai/client', 'redirect_uri' => 'http://localhost:57121/callback', 'response_type' => 'code', 'scope' => 'mcp']), $consent->authorizeUrl);
+        self::assertNull($this->consentDecisions->takeDecision($rewritten));
+    }
+
+    public function testMatchesTheDecisionOnTheQueryTheClientSent(): void
+    {
+        $sent = ['scope' => 'mcp', 'client_id' => 'https://claude.ai/client', 'redirect_uri' => 'http://localhost:57121/callback', 'response_type' => 'code'];
+        $this->request->attributes->set(CimdRequestListener::ORIGINAL_QUERY_ATTRIBUTE, $sent);
+        $this->consentDecisions->approve($this->open());
+        $returned = Request::create('https://mcp.example.test/oauth2/authorize?scope=mcp&client_id=legit&response_type=code');
+        $returned->attributes->set(CimdRequestListener::ORIGINAL_QUERY_ATTRIBUTE, array_reverse($sent));
+        $returned->setSession($this->request->getSession());
+
+        self::assertTrue($this->consentDecisions->takeDecision($returned));
     }
 
     public function testRejectsADecisionOnAnUnknownRequest(): void

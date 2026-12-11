@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\Consent;
 
 use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
+use Recranet\McpOauthBundle\EventListener\CimdRequestListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -50,7 +51,7 @@ final readonly class ConsentDecisions
         $pending = $this->pending($session);
         $consentId = bin2hex(random_bytes(16));
         $consent = [
-            'query' => self::normalize($request->query->all()),
+            'query' => self::normalize(self::originalQuery($request)),
             'client_id' => $client->getIdentifier(),
             'client_name' => $client->getName(),
             'scopes' => array_map(strval(...), $event->getScopes()),
@@ -65,7 +66,7 @@ final readonly class ConsentDecisions
     public function takeDecision(Request $request): ?bool
     {
         $decision = $request->getSession()->remove(self::DECISION_SESSION_KEY);
-        if (!\is_array($decision) || $decision['query'] !== self::normalize($request->query->all())) {
+        if (!\is_array($decision) || $decision['query'] !== self::normalize(self::originalQuery($request))) {
             return null;
         }
 
@@ -107,6 +108,16 @@ final readonly class ConsentDecisions
         $pending = $session->get(self::PENDING_SESSION_KEY, []);
 
         return \is_array($pending) ? $pending : [];
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function originalQuery(Request $request): array
+    {
+        $query = $request->attributes->get(CimdRequestListener::ORIGINAL_QUERY_ATTRIBUTE);
+
+        return \is_array($query) ? $query : $request->query->all();
     }
 
     /**

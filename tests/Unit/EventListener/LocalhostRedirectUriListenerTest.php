@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\Tests\Unit\EventListener;
 
+use League\Bundle\OAuth2ServerBundle\Event\AuthorizationRequestResolveEvent;
 use League\Bundle\OAuth2ServerBundle\Model\Client;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
+use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use League\OAuth2\Server\RedirectUriValidators\RedirectUriValidator;
+use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use Recranet\McpOauthBundle\Cimd\ClientIdMetadataResolver;
+use Recranet\McpOauthBundle\Consent\ConsentDecisions;
+use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
 use Recranet\McpOauthBundle\EventListener\CimdRequestListener;
+use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\EventListener\IssuerParameterListener;
 use Recranet\McpOauthBundle\EventListener\LocalhostRedirectUriListener;
 use Recranet\McpOauthBundle\McpOauthSettings;
@@ -26,12 +32,14 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class LocalhostRedirectUriListenerTest extends TestCase
@@ -42,6 +50,7 @@ final class LocalhostRedirectUriListenerTest extends TestCase
 
     private InMemoryClientManager $clients;
     private Session $session;
+    private McpRequestGuard $guard;
     private CimdRequestListener $cimdListener;
     private LocalhostRedirectUriListener $listener;
     private IssuerParameterListener $issuerListener;
@@ -62,6 +71,7 @@ final class LocalhostRedirectUriListenerTest extends TestCase
         $canonical = new CanonicalResourceUri();
         $issuerResolver = new IssuerResolver($settings, $canonical);
         $guard = new McpRequestGuard($settings, $issuerResolver, $canonical);
+        $this->guard = $guard;
         $http = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
             'client_id' => self::URL,
             'client_name' => 'Claude Code',
@@ -156,6 +166,39 @@ final class LocalhostRedirectUriListenerTest extends TestCase
 
         $this->beforeLeague($returned);
 
+        self::assertSame(
+            'http://localhost:57121/callback?code=abc&'.self::ISS,
+            $this->afterLeague($returned, 'http://localhost/callback?code=abc'),
+        );
+    }
+
+    public function testPutsThePortBackWhenTheBundleConsentPageSendsTheUserBack(): void
+    {
+        $requestStack = new RequestStack();
+        $urlGenerator = self::createStub(UrlGeneratorInterface::class);
+        $urlGenerator->method('generate')->willReturnCallback(static fn (string $route, array $parameters): string => '/'.$route.'?'.http_build_query($parameters));
+        $consentDecisions = new ConsentDecisions($requestStack, $urlGenerator);
+        $consentListener = new ConsentListener($requestStack, $this->guard, $consentDecisions, new PageConsentEntryPoint($urlGenerator), false);
+        $first = $this->authorize('http://localhost:57121/callback');
+        $requestStack->push($first);
+        $this->beforeLeague($first);
+        $opened = $this->resolveEvent($first);
+        $consentListener($opened);
+        parse_str((string) parse_url((string) $opened->getResponse()?->headers->get('Location'), \PHP_URL_QUERY), $consentQuery);
+
+        $authorizeUrl = $consentDecisions->approve((string) $consentQuery['consent_id'])->authorizeUrl;
+        parse_str((string) parse_url($authorizeUrl, \PHP_URL_QUERY), $query);
+        $returned = LeagueRequest::authorize('https://mcp.example.test/oauth2/authorize?'.http_build_query($query));
+        $returned->setSession($this->session);
+        $requestStack->push($returned);
+        $this->beforeLeague($returned);
+        $resolved = $this->resolveEvent($returned);
+        $consentListener($resolved);
+
+        self::assertSame(self::URL, $query['client_id']);
+        self::assertSame('http://localhost:57121/callback', $query['redirect_uri']);
+        self::assertTrue($resolved->getAuthorizationResolution());
+        self::assertNull($resolved->getResponse());
         self::assertSame(
             'http://localhost:57121/callback?code=abc&'.self::ISS,
             $this->afterLeague($returned, 'http://localhost/callback?code=abc'),
@@ -370,6 +413,16 @@ final class LocalhostRedirectUriListenerTest extends TestCase
         ($this->issuerListener)($event);
 
         return (string) $event->getResponse()->headers->get('Location');
+    }
+
+    private function resolveEvent(Request $request): AuthorizationRequestResolveEvent
+    {
+        $client = $this->clients->find(LeagueClientSynchronizer::hashClientId(self::URL));
+        self::assertNotNull($client);
+        $authorizationRequest = new AuthorizationRequest();
+        $authorizationRequest->setRedirectUri((string) $request->query->get('redirect_uri'));
+
+        return new AuthorizationRequestResolveEvent($authorizationRequest, [new Scope('mcp')], $client, new InMemoryUser('user', null));
     }
 
     private function leagueAccepts(Request $request): bool
