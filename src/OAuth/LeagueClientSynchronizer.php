@@ -13,6 +13,7 @@ use League\Bundle\OAuth2ServerBundle\ValueObject\Grant;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
+use Recranet\McpOauthBundle\Event\CimdClientAuthorizeEvent;
 use Recranet\McpOauthBundle\Event\CimdClientSaveEvent;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
@@ -67,6 +68,8 @@ final readonly class LeagueClientSynchronizer
                 $this->clientManager->save($client);
             }
 
+            $this->eventDispatcher->dispatch(new CimdClientAuthorizeEvent($identifier, $clientIdUrl, $document));
+
             return $identifier;
         }
 
@@ -82,6 +85,8 @@ final readonly class LeagueClientSynchronizer
 
             throw new ServiceUnavailableHttpException(1, 'The client was stored by a concurrent request. Try again.', $e);
         }
+
+        $this->eventDispatcher->dispatch(new CimdClientAuthorizeEvent($identifier, $clientIdUrl, $document));
 
         return $identifier;
     }

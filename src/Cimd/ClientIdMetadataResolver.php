@@ -24,6 +24,8 @@ final readonly class ClientIdMetadataResolver
 
     private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
+    private const MAX_LOGO_URI_LENGTH = 2000;
+
     public function __construct(
         private HttpClientInterface $httpClient,
         private CacheItemPoolInterface $cache,
@@ -36,7 +38,7 @@ final readonly class ClientIdMetadataResolver
         $this->assertSafeUrl($clientIdUrl);
         $this->assertTrustedHost($clientIdUrl);
 
-        $cacheKey = 'mcp_oauth_cimd_'.hash('sha256', $clientIdUrl);
+        $cacheKey = 'mcp_oauth_cimd_v2_'.hash('sha256', $clientIdUrl);
         $item = $this->cache->getItem($cacheKey);
         if ($item->isHit() && $item->get() instanceof ClientIdMetadataDocument) {
             return $item->get();
@@ -135,7 +137,29 @@ final readonly class ClientIdMetadataResolver
             $uris[] = $uri;
         }
 
-        return new ClientIdMetadataDocument($clientId, $clientName, $uris);
+        return new ClientIdMetadataDocument($clientId, $clientName, $uris, $this->parseLogoUri($payload['logo_uri'] ?? null));
+    }
+
+    /**
+     * A logo_uri that is not an https URL on a trusted domain is ignored, so the client can still authorize.
+     */
+    private function parseLogoUri(mixed $logoUri): ?string
+    {
+        if (!\is_string($logoUri) || '' === $logoUri || \strlen($logoUri) > self::MAX_LOGO_URI_LENGTH || 1 === preg_match('/[\x00-\x20\x7f]/', $logoUri)) {
+            return null;
+        }
+
+        $parts = parse_url($logoUri);
+        if (false === $parts || !isset($parts['scheme'], $parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
+            return null;
+        }
+
+        $host = strtolower($parts['host']);
+        if ('https' !== strtolower($parts['scheme']) || $this->isBlockedHost($host) || !$this->hostIsTrusted($host)) {
+            return null;
+        }
+
+        return $logoUri;
     }
 
     private function assertTrustedHost(string $url): void

@@ -29,6 +29,50 @@ final class ClientIdMetadataResolverTest extends TestCase
         self::assertSame(['https://claude.ai/api/mcp/auth_callback'], $document->redirectUris);
     }
 
+    public function testReadsALogoUriOnATrustedHost(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $response = new MockResponse(json_encode([
+            'client_id' => $url,
+            'client_name' => 'Claude',
+            'redirect_uris' => ['https://claude.ai/api/mcp/auth_callback'],
+            'logo_uri' => 'https://cdn.claude.ai/logo.png',
+        ], \JSON_THROW_ON_ERROR), ['http_code' => 200]);
+
+        self::assertSame('https://cdn.claude.ai/logo.png', $this->resolver(new MockHttpClient([$response]))->resolve($url)->logoUri);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function ignoredLogoUris(): iterable
+    {
+        yield 'missing' => [null];
+        yield 'not a string' => [['https://claude.ai/logo.png']];
+        yield 'http' => ['http://claude.ai/logo.png'];
+        yield 'untrusted host' => ['https://evil.example/logo.png'];
+        yield 'private ip' => ['https://127.0.0.1/logo.png'];
+        yield 'user info' => ['https://user:pass@claude.ai/logo.png'];
+        yield 'data uri' => ['data:image/png;base64,AAAA'];
+    }
+
+    #[DataProvider('ignoredLogoUris')]
+    public function testIgnoresALogoUriThatIsNotAnHttpsUrlOnATrustedHost(mixed $logoUri): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $response = new MockResponse(json_encode([
+            'client_id' => $url,
+            'client_name' => 'Claude',
+            'redirect_uris' => ['https://claude.ai/api/mcp/auth_callback'],
+            'logo_uri' => $logoUri,
+        ], \JSON_THROW_ON_ERROR), ['http_code' => 200]);
+
+        $document = $this->resolver(new MockHttpClient([$response]))->resolve($url);
+
+        self::assertSame('Claude', $document->clientName);
+        self::assertNull($document->logoUri);
+    }
+
     public function testCachesDocument(): void
     {
         $url = 'https://claude.ai/oauth/client-metadata.json';

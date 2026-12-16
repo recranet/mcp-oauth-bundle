@@ -10,6 +10,7 @@ use League\Bundle\OAuth2ServerBundle\Model\ClientInterface;
 use League\Bundle\OAuth2ServerBundle\ValueObject\RedirectUri;
 use League\Bundle\OAuth2ServerBundle\ValueObject\Scope;
 use Recranet\McpOauthBundle\Cimd\ClientIdMetadataDocument;
+use Recranet\McpOauthBundle\Event\CimdClientAuthorizeEvent;
 use Recranet\McpOauthBundle\Event\CimdClientSaveEvent;
 use Recranet\McpOauthBundle\McpOauthSettings;
 use Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer;
@@ -257,6 +258,50 @@ final class LeagueClientSynchronizerTest extends TestCase
         );
 
         self::assertSame('Claude', $client->getName());
+    }
+
+    public function testDispatchesTheAuthorizeEventAfterSavingANewCimdClient(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $document = new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback'], 'https://claude.ai/logo.png');
+        $calls = [];
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(CimdClientAuthorizeEvent::class, static function (CimdClientAuthorizeEvent $event) use (&$calls, $url, $document): void {
+            self::assertSame(LeagueClientSynchronizer::hashClientId($url), $event->getClientIdentifier());
+            self::assertSame($url, $event->getClientIdUrl());
+            self::assertSame($document, $event->getDocument());
+            $calls[] = 'authorize';
+        });
+        $manager = $this->createMock(ClientManagerInterface::class);
+        $manager->method('find')->willReturn(null);
+        $manager->expects(self::once())->method('save')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'save';
+        });
+
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd($url, $document);
+
+        self::assertSame(['save', 'authorize'], $calls);
+    }
+
+    public function testDispatchesTheAuthorizeEventForAnUnchangedStoredCimdClient(): void
+    {
+        $url = 'https://claude.ai/oauth/client-metadata.json';
+        $client = new Client('Claude', LeagueClientSynchronizer::hashClientId($url), null);
+        $client->setRedirectUris(new RedirectUri('https://claude.ai/api/mcp/auth_callback'));
+        $events = [];
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(CimdClientAuthorizeEvent::class, static function (CimdClientAuthorizeEvent $event) use (&$events): void {
+            $events[] = $event;
+        });
+        $manager = self::createStub(ClientManagerInterface::class);
+        $manager->method('find')->willReturn($client);
+
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+            $url,
+            new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
+        );
+
+        self::assertCount(1, $events);
     }
 
     public function testDispatchesNoCimdEventForDcrClients(): void

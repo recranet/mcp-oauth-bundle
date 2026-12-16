@@ -245,6 +245,8 @@ final readonly class CimdClientListener
 }
 ```
 
+Every time a logged-in user authorizes a CIMD client, after the client is stored, the bundle also dispatches `CimdClientAuthorizeEvent`, also when nothing changed. `getClientIdentifier()` is the stored client's identifier, `getClientIdUrl()` and `getDocument()` are as above. `getDocument()->logoUri` is the document's `logo_uri` when it is an `https` URL on a trusted domain, otherwise `null`; the bundle never fetches it.
+
 League's `PreSaveClientEvent` (`OAuth2Events::PRE_SAVE_CLIENT`) still follows, because League's Doctrine and in-memory client managers dispatch it on every save. It fires for every client, also those of `league:oauth2-server:create-client`, and doesn't tell where a client came from, so prefer `CimdClientSaveEvent` for CIMD clients. DCR clients don't get `CimdClientSaveEvent`; use `PreSaveClientEvent` for them.
 
 This bundle only creates or updates clients for requests that reached League's authorize controller, directly or through a forward from your own consent action, with a logged-in user. Your firewall and `access_control` therefore decide who can make this bundle store a client; an anonymous request is stopped before any metadata document is fetched.
