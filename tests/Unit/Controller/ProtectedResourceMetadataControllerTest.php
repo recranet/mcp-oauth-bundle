@@ -37,11 +37,9 @@ final class ProtectedResourceMetadataControllerTest extends TestCase
     {
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: $scopes,
             cimdEnabled: true,
             trustedDomains: [],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: 'https://mcp.example.test',

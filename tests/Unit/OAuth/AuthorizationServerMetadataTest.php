@@ -15,7 +15,7 @@ final class AuthorizationServerMetadataTest extends TestCase
 {
     public function testAddsTheMcpFieldsToAppMetadata(): void
     {
-        $metadata = $this->metadata(cimdEnabled: true, dcrEnabled: false)->extend($this->request(), [
+        $metadata = $this->metadata(cimdEnabled: true)->extend($this->request(), [
             'issuer' => 'https://app.example.test',
             'authorization_endpoint' => 'https://mcp.example.test/oauth2/authorize',
             'scopes_supported' => ['me', 'items:read'],
@@ -43,18 +43,9 @@ final class AuthorizationServerMetadataTest extends TestCase
         self::assertSame(['plain', 'S256'], $metadata['code_challenge_methods_supported']);
     }
 
-    public function testAdvertisesRegistrationWhileDcrIsOn(): void
+    public function testAddsNoAuthMethodsWithoutCimd(): void
     {
-        $metadata = $this->metadata(cimdEnabled: false, dcrEnabled: true)->extend($this->request(), []);
-
-        self::assertSame('https://mcp.example.test/oauth2/register', $metadata['registration_endpoint']);
-        self::assertSame(AuthorizationServerMetadata::TOKEN_ENDPOINT_AUTH_METHODS, $metadata['token_endpoint_auth_methods_supported']);
-        self::assertArrayNotHasKey('client_id_metadata_document_supported', $metadata);
-    }
-
-    public function testAddsNoAuthMethodsWithoutCimdOrDcr(): void
-    {
-        $metadata = $this->metadata(cimdEnabled: false, dcrEnabled: false, issuerIdentification: false)->extend($this->request(), []);
+        $metadata = $this->metadata(cimdEnabled: false, issuerIdentification: false)->extend($this->request(), []);
 
         self::assertSame([
             'issuer' => 'https://mcp.example.test',
@@ -67,15 +58,13 @@ final class AuthorizationServerMetadataTest extends TestCase
         return Request::create('https://app.example.test/.well-known/oauth-authorization-server');
     }
 
-    private function metadata(bool $cimdEnabled = true, bool $dcrEnabled = true, bool $issuerIdentification = true): AuthorizationServerMetadata
+    private function metadata(bool $cimdEnabled = true, bool $issuerIdentification = true): AuthorizationServerMetadata
     {
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: [],
             cimdEnabled: $cimdEnabled,
             trustedDomains: [],
-            dcrEnabled: $dcrEnabled,
             resourceIndicators: true,
             issuerIdentification: $issuerIdentification,
             publicBaseUrl: 'https://mcp.example.test',

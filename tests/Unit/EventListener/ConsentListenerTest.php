@@ -201,11 +201,9 @@ final class ConsentListenerTest extends TestCase
 
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
             cimdEnabled: true,
             trustedDomains: [],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: 'https://mcp.example.test',

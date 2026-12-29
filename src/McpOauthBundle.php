@@ -7,20 +7,17 @@ namespace Recranet\McpOauthBundle;
 use Mcp\Server\Transport\Http\OAuth\ScopePolicy;
 use Recranet\McpOauthBundle\Attribute\RequiresScope;
 use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
-use Recranet\McpOauthBundle\Controller\DynamicClientRegistrationController;
 use Recranet\McpOauthBundle\DependencyInjection\LeagueClientClassPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
 use Recranet\McpOauthBundle\DependencyInjection\ScopePolicyPass;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
-use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
 use Recranet\McpOauthBundle\EventListener\ScopePolicyListener;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -42,27 +39,15 @@ final class McpOauthBundle extends AbstractBundle
         $builder->register(McpOauthSettings::class)
             ->setArguments([
                 '$resourcePaths' => McpHttpPathPass::normalizePaths($config['resource_paths']),
-                '$authorizationPrefix' => $prefix,
                 '$scopes' => $config['scopes'],
                 '$cimdEnabled' => $config['cimd']['enabled'],
                 '$trustedDomains' => $config['cimd']['trusted_domains'],
-                '$dcrEnabled' => $config['dcr']['enabled'],
                 '$resourceIndicators' => $config['resource_indicators'],
                 '$issuerIdentification' => $config['issuer_identification'],
                 '$publicBaseUrl' => $config['public_base_url'],
-                '$dcrRedirectUriSchemes' => $config['dcr']['redirect_uri_schemes'],
             ]);
 
         $container->import('../config/services.yaml');
-
-        if (null === $config['login_route']) {
-            $builder->removeDefinition(LoginRedirectListener::class);
-        } else {
-            $container->services()
-                ->get(LoginRedirectListener::class)
-                ->arg('$loginRoute', $config['login_route'])
-                ->arg('$redirectQueryParam', $config['redirect_query_param']);
-        }
 
         $consent = $config['consent'];
         $container->services()->alias(ConsentEntryPointInterface::class, $consent['entry_point']);
@@ -73,16 +58,6 @@ final class McpOauthBundle extends AbstractBundle
         } else {
             $builder->removeDefinition(ConsentListener::class);
         }
-
-        $rateLimiter = $config['dcr']['rate_limiter'];
-        if (null !== $rateLimiter && !interface_exists(RateLimiterFactoryInterface::class)) {
-            throw new \LogicException('The "mcp_oauth.dcr.rate_limiter" option requires symfony/rate-limiter. Run "composer require symfony/rate-limiter".');
-        }
-
-        // Set explicitly so autowiring never picks an unrelated limiter by argument name.
-        $container->services()
-            ->get(DynamicClientRegistrationController::class)
-            ->arg('$rateLimiter', null === $rateLimiter ? null : service('limiter.'.$rateLimiter));
 
         $builder->registerAttributeForAutoconfiguration(
             RequiresScope::class,

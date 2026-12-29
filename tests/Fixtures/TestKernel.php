@@ -13,7 +13,6 @@ use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use Symfony\Component\HttpKernel\Kernel;
-use Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 final class TestKernel extends Kernel
@@ -77,28 +76,6 @@ final class TestKernel extends Kernel
         $mcpOauthConfig = [
             'public_base_url' => 'https://mcp.example.test',
         ];
-        if ('login_route' === $this->environment) {
-            $mcpOauthConfig['login_route'] = 'app_login';
-        }
-        if ('dcr_hardened' === $this->environment) {
-            $container->extension('framework', [
-                'cache' => [
-                    'pools' => ['cache.test_rate_limiter' => ['adapter' => 'cache.adapter.filesystem']],
-                ],
-                'rate_limiter' => [
-                    'mcp_oauth_register' => [
-                        'policy' => 'fixed_window',
-                        'limit' => 2,
-                        'interval' => '1 hour',
-                        'cache_pool' => 'cache.test_rate_limiter',
-                    ],
-                ],
-            ]);
-            $mcpOauthConfig['dcr'] = [
-                'redirect_uri_schemes' => ['com.example.app'],
-                'rate_limiter' => 'mcp_oauth_register',
-            ];
-        }
         if ('resource_paths' === $this->environment) {
             $mcpOauthConfig['resource_paths'] = ['/api/_mcp'];
         }
@@ -131,8 +108,7 @@ final class TestKernel extends Kernel
             ->set('league.oauth2_server.controller.token', LeagueEndpointController::class)
                 ->public()
             ->set(InMemoryClientManager::class)
-            ->alias(ClientManagerInterface::class, InMemoryClientManager::class)
-            ->set('league.oauth2_server.password_hasher', NativePasswordHasher::class);
+            ->alias(ClientManagerInterface::class, InMemoryClientManager::class);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

@@ -134,11 +134,9 @@ final class IssuerParameterListenerTest extends TestCase
     {
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
             cimdEnabled: true,
             trustedDomains: [],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: $issuerIdentification,
             publicBaseUrl: null,

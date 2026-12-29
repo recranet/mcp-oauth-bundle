@@ -4,8 +4,5 @@ mcp_oauth_authorization_server_metadata:
 mcp_oauth_protected_resource_metadata:
     resource: routes/protected_resource_metadata.yaml
 
-mcp_oauth_registration:
-    resource: routes/registration.yaml
-
 mcp_oauth_consent_page:
     resource: routes/consent.yaml

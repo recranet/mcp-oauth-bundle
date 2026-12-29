@@ -68,11 +68,9 @@ final class ScopePolicyListenerTest extends TestCase
     {
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp', 'files:write'],
             cimdEnabled: true,
             trustedDomains: [],
-            dcrEnabled: false,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: 'https://mcp.example.test',

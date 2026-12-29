@@ -39,7 +39,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
@@ -60,11 +59,9 @@ final class LocalhostRedirectUriListenerTest extends TestCase
     {
         $settings = new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
             cimdEnabled: true,
             trustedDomains: ['claude.ai'],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: 'https://mcp.example.test',
@@ -88,7 +85,7 @@ final class LocalhostRedirectUriListenerTest extends TestCase
             new ClientIdMetadataResolver($http, new ArrayAdapter(), $settings),
             $guard,
             $security,
-            new LeagueClientSynchronizer($settings, new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $this->clients),
+            new LeagueClientSynchronizer($settings, new EventDispatcher(), $this->clients),
         );
         $this->listener = new LocalhostRedirectUriListener($guard);
         $this->issuerListener = new IssuerParameterListener($settings, $issuerResolver, $guard);

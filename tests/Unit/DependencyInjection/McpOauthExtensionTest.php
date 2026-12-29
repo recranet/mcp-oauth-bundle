@@ -7,13 +7,11 @@ namespace Recranet\McpOauthBundle\Tests\Unit\DependencyInjection;
 use Recranet\McpOauthBundle\Consent\ConsentEntryPointInterface;
 use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
-use Recranet\McpOauthBundle\EventListener\LoginRedirectListener;
 use Recranet\McpOauthBundle\DependencyInjection\ScopePolicyPass;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
 use Recranet\McpOauthBundle\EventListener\ScopePolicyListener;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use Recranet\McpOauthBundle\McpOauthSettings;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -48,67 +46,11 @@ final class McpOauthExtensionTest extends TestCase
         self::assertTrue($container->hasDefinition(PkceListener::class));
     }
 
-    /**
-     * @return iterable<string, array{string, bool, string}>
-     */
-    public static function deprecatedConsentModes(): iterable
-    {
-        yield 'page' => ['page', false, 'Setting "mcp_oauth.consent" to "page" is deprecated, remove the option to use the consent page.'];
-        yield 'auto' => ['auto', true, 'Setting "mcp_oauth.consent" to "auto" is deprecated, set "mcp_oauth.consent.auto_approve" to true instead.'];
-    }
-
-    #[DataProvider('deprecatedConsentModes')]
-    public function testMapsTheDeprecatedConsentModes(string $mode, bool $autoApprove, string $deprecation): void
-    {
-        [$container, $deprecations] = $this->loadCollectingDeprecations(['consent' => $mode]);
-
-        self::assertSame($autoApprove, $container->getDefinition(ConsentListener::class)->getArgument('$autoApprove'));
-        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: '.$deprecation, $deprecations);
-    }
-
-    public function testRejectsAnUnknownConsentMode(): void
+    public function testRejectsAnUnknownConsentValue(): void
     {
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['consent' => 'app']);
-    }
-
-    public function testLeavesTheLoginToTheFirewallByDefault(): void
-    {
-        self::assertFalse($this->load([])->hasDefinition(LoginRedirectListener::class));
-    }
-
-    public function testRedirectsToTheDeprecatedLoginRoute(): void
-    {
-        [$container, $deprecations] = $this->loadCollectingDeprecations(['login_route' => 'app_login', 'redirect_query_param' => 'redirect_to']);
-
-        $listener = $container->getDefinition(LoginRedirectListener::class);
-        self::assertSame('app_login', $listener->getArgument('$loginRoute'));
-        self::assertSame('redirect_to', $listener->getArgument('$redirectQueryParam'));
-        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: The "login_route" option at path "mcp_oauth" is deprecated, require login on League\'s authorize route in access_control so the firewall entry point starts the login.', $deprecations);
-        self::assertContains('Since recranet/mcp-oauth-bundle 2.0: The "redirect_query_param" option at path "mcp_oauth" is deprecated, require login on League\'s authorize route in access_control so the firewall entry point starts the login.', $deprecations);
-    }
-
-    /**
-     * @param array<string, mixed> $config
-     *
-     * @return array{ContainerBuilder, list<string>}
-     */
-    private function loadCollectingDeprecations(array $config): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
-            $deprecations[] = $message;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $container = $this->load($config);
-        } finally {
-            restore_error_handler();
-        }
-
-        return [$container, $deprecations];
     }
 
     public function testAppCanSetTheResourcePaths(): void

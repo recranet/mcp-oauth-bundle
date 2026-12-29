@@ -20,7 +20,7 @@ final class RouteFilesTest extends WebTestCase
         self::bootKernel();
         $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
 
-        foreach (['mcp_oauth_as_metadata', 'mcp_oauth_as_metadata_path', 'mcp_oauth_prm', 'mcp_oauth_prm_path', 'mcp_oauth_register', 'mcp_oauth_consent'] as $name) {
+        foreach (['mcp_oauth_as_metadata', 'mcp_oauth_as_metadata_path', 'mcp_oauth_prm', 'mcp_oauth_prm_path', 'mcp_oauth_consent'] as $name) {
             self::assertNotNull($routes->get($name), $name);
         }
     }

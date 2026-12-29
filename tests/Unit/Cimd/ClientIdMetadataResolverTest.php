@@ -270,11 +270,9 @@ final class ClientIdMetadataResolverTest extends TestCase
     {
         return new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
             cimdEnabled: true,
             trustedDomains: ['claude.ai'],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: null,

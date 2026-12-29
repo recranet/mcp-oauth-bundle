@@ -33,4 +33,3 @@ services:
     Recranet\McpOauthBundle\OAuth\LeagueClientSynchronizer:
         arguments:
             $clientManager: '@?League\Bundle\OAuth2ServerBundle\Manager\ClientManagerInterface'
-            $passwordHasher: '@league.oauth2_server.password_hasher'

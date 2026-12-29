@@ -19,80 +19,9 @@ use Recranet\McpOauthBundle\Tests\Fixtures\InMemoryClientManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
-use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 
 final class LeagueClientSynchronizerTest extends TestCase
 {
-    public function testPersistsConfidentialDcrClientAndReturnsPlainSecret(): void
-    {
-        $manager = $this->createMock(ClientManagerInterface::class);
-        $passwordHasher = $this->createMock(PasswordHasherInterface::class);
-        $passwordHasher->expects(self::once())
-            ->method('hash')
-            ->with(self::callback(static fn (string $secret): bool => 1 === preg_match('/^[a-f0-9]{64}$/', $secret)))
-            ->willReturn('hashed-secret');
-
-        $manager->expects(self::once())
-            ->method('save')
-            ->with(self::callback(static function (ClientInterface $client): bool {
-                self::assertTrue($client->isConfidential());
-                self::assertSame('hashed-secret', $client->getSecret());
-
-                return true;
-            }));
-
-        $synchronizer = new LeagueClientSynchronizer(
-            $this->settings(),
-            new EventDispatcher(),
-            $passwordHasher,
-            $manager,
-        );
-
-        $credentials = $synchronizer->persistFromDcr(
-            'Claude',
-            ['https://claude.ai/api/mcp/auth_callback'],
-            'client_secret_post',
-            ['authorization_code', 'refresh_token'],
-            ['mcp'],
-        );
-
-        self::assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $credentials['client_id']);
-        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $credentials['client_secret']);
-        self::assertNotSame('hashed-secret', $credentials['client_secret']);
-    }
-
-    public function testPersistsPublicDcrClientWithoutSecret(): void
-    {
-        $manager = $this->createMock(ClientManagerInterface::class);
-        $passwordHasher = $this->createMock(PasswordHasherInterface::class);
-        $passwordHasher->expects(self::never())->method('hash');
-        $manager->expects(self::once())
-            ->method('save')
-            ->with(self::callback(static function (ClientInterface $client): bool {
-                self::assertFalse($client->isConfidential());
-                self::assertNull($client->getSecret());
-
-                return true;
-            }));
-
-        $synchronizer = new LeagueClientSynchronizer(
-            $this->settings(),
-            new EventDispatcher(),
-            $passwordHasher,
-            $manager,
-        );
-
-        $credentials = $synchronizer->persistFromDcr(
-            'Cursor',
-            ['http://127.0.0.1:3000/callback'],
-            'none',
-            ['authorization_code', 'refresh_token'],
-            ['mcp'],
-        );
-
-        self::assertNull($credentials['client_secret']);
-    }
-
     public function testCreatesCimdClientWithTheConfiguredClientClass(): void
     {
         $manager = $this->createMock(ClientManagerInterface::class);
@@ -101,7 +30,7 @@ final class LeagueClientSynchronizerTest extends TestCase
             ->method('save')
             ->with(self::isInstanceOf(CustomClient::class));
 
-        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager, CustomClient::class);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager, CustomClient::class);
 
         $synchronizer->persistFromCimd(
             'https://claude.ai/oauth/client-metadata.json',
@@ -116,7 +45,7 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager = self::createStub(ClientManagerInterface::class);
         $manager->method('find')->willReturnOnConsecutiveCalls(null, new Client('Claude', LeagueClientSynchronizer::hashClientId($url), null));
         $manager->method('save')->willThrowException($failure);
-        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager);
 
         try {
             $synchronizer->persistFromCimd($url, new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']));
@@ -135,23 +64,11 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager = self::createStub(ClientManagerInterface::class);
         $manager->method('find')->willReturn(null);
         $manager->method('save')->willThrowException($failure);
-        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager);
 
         $this->expectExceptionObject($failure);
 
         $synchronizer->persistFromCimd($url, new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']));
-    }
-
-    public function testCreatesDcrClientWithTheConfiguredClientClass(): void
-    {
-        $manager = $this->createMock(ClientManagerInterface::class);
-        $manager->expects(self::once())
-            ->method('save')
-            ->with(self::isInstanceOf(CustomClient::class));
-
-        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager, CustomClient::class);
-
-        $synchronizer->persistFromDcr('Cursor', ['http://127.0.0.1:3000/callback'], 'none', ['authorization_code'], ['mcp']);
     }
 
     public function testDoesNotSaveAStoredCimdClientThatMatchesTheDocument(): void
@@ -163,7 +80,7 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager->method('find')->willReturn($client);
         $manager->expects(self::never())->method('save');
 
-        (new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+        (new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager))->persistFromCimd(
             $url,
             new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
@@ -178,7 +95,7 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager->method('find')->willReturn($client);
         $manager->expects(self::once())->method('save')->with($client);
 
-        (new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+        (new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager))->persistFromCimd(
             $url,
             new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
@@ -208,7 +125,7 @@ final class LeagueClientSynchronizerTest extends TestCase
             $calls[] = 'save';
         });
 
-        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd($url, $document);
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, $manager))->persistFromCimd($url, $document);
 
         self::assertSame(['event', 'save'], $calls);
     }
@@ -232,7 +149,7 @@ final class LeagueClientSynchronizerTest extends TestCase
             $calls[] = 'save';
         });
 
-        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, $manager))->persistFromCimd(
             $url,
             new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
@@ -252,7 +169,7 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager = self::createStub(ClientManagerInterface::class);
         $manager->method('find')->willReturn($client);
 
-        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, $manager))->persistFromCimd(
             $url,
             new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
@@ -278,7 +195,7 @@ final class LeagueClientSynchronizerTest extends TestCase
             $calls[] = 'save';
         });
 
-        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd($url, $document);
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, $manager))->persistFromCimd($url, $document);
 
         self::assertSame(['save', 'authorize'], $calls);
     }
@@ -296,7 +213,7 @@ final class LeagueClientSynchronizerTest extends TestCase
         $manager = self::createStub(ClientManagerInterface::class);
         $manager->method('find')->willReturn($client);
 
-        (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), $manager))->persistFromCimd(
+        (new LeagueClientSynchronizer($this->settings(), $dispatcher, $manager))->persistFromCimd(
             $url,
             new ClientIdMetadataDocument($url, 'Claude', ['https://claude.ai/api/mcp/auth_callback']),
         );
@@ -304,29 +221,16 @@ final class LeagueClientSynchronizerTest extends TestCase
         self::assertCount(1, $events);
     }
 
-    public function testDispatchesNoCimdEventForDcrClients(): void
-    {
-        $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(CimdClientSaveEvent::class, static function (): void {
-            self::fail('DCR clients do not get the CIMD event.');
-        });
-
-        $credentials = (new LeagueClientSynchronizer($this->settings(), $dispatcher, self::createStub(PasswordHasherInterface::class), new InMemoryClientManager()))
-            ->persistFromDcr('Claude', ['https://claude.ai/api/mcp/auth_callback'], 'none', ['authorization_code'], ['mcp']);
-
-        self::assertNull($credentials['client_secret']);
-    }
-
     public function testFindsAStoredCimdClientByItsUrl(): void
     {
         $url = 'https://claude.ai/oauth/client-metadata.json';
         $manager = new InMemoryClientManager();
-        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class), $manager);
+        $synchronizer = new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), $manager);
 
         self::assertFalse($synchronizer->hasCimdClient($url));
         $manager->save(new Client('Claude', LeagueClientSynchronizer::hashClientId($url), null));
         self::assertTrue($synchronizer->hasCimdClient($url));
-        self::assertFalse((new LeagueClientSynchronizer($this->settings(), new EventDispatcher(), self::createStub(PasswordHasherInterface::class)))->hasCimdClient($url));
+        self::assertFalse((new LeagueClientSynchronizer($this->settings(), new EventDispatcher()))->hasCimdClient($url));
     }
 
     public function testHashClientIdFitsLeagueIdentifierColumn(): void
@@ -343,11 +247,9 @@ final class LeagueClientSynchronizerTest extends TestCase
     {
         return new McpOauthSettings(
             resourcePaths: ['/_mcp'],
-            authorizationPrefix: '/oauth2',
             scopes: ['mcp'],
             cimdEnabled: true,
             trustedDomains: [],
-            dcrEnabled: true,
             resourceIndicators: true,
             issuerIdentification: true,
             publicBaseUrl: null,

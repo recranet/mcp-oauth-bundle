@@ -7,9 +7,9 @@ Claude, Cursor, and the MCP Inspector cannot complete OAuth against a Symfony MC
 
 This bundle sits on top of both and adds RFC 8414 / 9728 discovery, CIMD, resource-bound tokens, RFC 9207 `iss`, and the WWW-Authenticate challenge that points clients at protected-resource metadata.
 
-Install it next to mcp-bundle and League, and clients can discover the authorization server, register via CIMD (or deprecated DCR), and call the MCP HTTP endpoint with a resource-bound Bearer token.
+Install it next to mcp-bundle and League, and clients can discover the authorization server, register via CIMD, and call the MCP HTTP endpoint with a resource-bound Bearer token.
 
-This bundle only touches MCP. Other routes and other League clients on the same authorization server are left alone. DCR still accepts public PKCE clients and confidential `client_secret_post` (Claude).
+This bundle only touches MCP. Other routes and other League clients on the same authorization server are left alone.
 
 ## Getting started
 
@@ -34,7 +34,7 @@ oauth2:
     prefix: /oauth2
 ```
 
-That import covers well-known metadata, DCR `/register`, and consent. If your app already has some of these routes, import only the [route files](docs/configuration.md#routes) you need. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
+That import covers well-known metadata and consent. If your app already has some of these routes, import only the [route files](docs/configuration.md#routes) you need. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
 
 Enable at least one MCP HTTP server. Those HTTP paths are the resources this bundle protects.
 
@@ -86,7 +86,7 @@ league_oauth2_server:
             entity_manager: default
 ```
 
-Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`), or set `mcp_oauth.scopes: []` and `dcr: false` when your scopes have nothing MCP-specific (see [Scopes](docs/configuration.md#scopes)). This bundle's RFC 8414 endpoint advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off, or serve your own metadata and add the MCP fields to it (see [Authorization server metadata](docs/configuration.md#authorization-server-metadata)).
+Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`), or set `mcp_oauth.scopes: []` when your scopes have nothing MCP-specific (see [Scopes](docs/configuration.md#scopes)). This bundle's RFC 8414 endpoint advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off, or serve your own metadata and add the MCP fields to it (see [Authorization server metadata](docs/configuration.md#authorization-server-metadata)).
 
 ```bash
 php bin/console league:oauth2-server:generate-keypair
@@ -94,7 +94,7 @@ php bin/console league:oauth2-server:generate-keypair
 
 If you use League's Doctrine persistence, run migrations for the `oauth2_*` tables.
 
-Protect the MCP endpoint and leave token, register, and well-known public:
+Protect the MCP endpoint and leave token and well-known public:
 
 ```yaml
 # config/packages/security.yaml
@@ -105,7 +105,7 @@ security:
             stateless: true
             oauth2: true
         oauth2_public:
-            pattern: ^/(oauth2/(token|register)|\\.well-known)
+            pattern: ^/(oauth2/token|\\.well-known)
             security: false
         main:
             pattern: ^/
@@ -155,7 +155,7 @@ Kernel listeners are registered globally, but they return immediately unless the
 - exact `mcp.servers.*.http.path`, or `mcp_oauth.resource_paths` when set (trailing slash allowed, not `/_mcp-admin`)
 - League's authorize or token controller (also when the app forwards to it from its own consent action), and the request targets MCP: its RFC 8707 `resource` parameter is the canonical MCP URI
 
-WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. Login redirect, `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.
+WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.
 
 Well-known metadata (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`) is mounted at the host root because RFC 8414 / 9728 require it. Those are this bundle's own routes.
 
@@ -165,7 +165,6 @@ If you share one League authorization server with non-MCP clients, they may use 
 
 - [Option reference](docs/configuration.md)
 - [RFC map](docs/rfc.md)
-- [DCR deprecation](docs/deprecations.md)
 - [Changelog](CHANGELOG.md) and [upgrading to 2.0](UPGRADE-2.0.md)
 
 ## License

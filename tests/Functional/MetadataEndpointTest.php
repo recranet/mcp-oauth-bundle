@@ -29,7 +29,7 @@ final class MetadataEndpointTest extends WebTestCase
 
         self::assertSame('https://mcp.example.test', $payload['issuer']);
         self::assertSame(['authorization_code', 'refresh_token', 'client_credentials'], $payload['grant_types_supported']);
-        self::assertSame(['client_secret_basic', 'client_secret_post', 'none'], $payload['token_endpoint_auth_methods_supported']);
+        self::assertSame(['client_secret_basic', 'none'], $payload['token_endpoint_auth_methods_supported']);
         self::assertTrue($payload['client_id_metadata_document_supported']);
     }
 
@@ -51,7 +51,6 @@ final class MetadataEndpointTest extends WebTestCase
             ['client_secret_basic', 'client_secret_post', 'none'],
             $payload['token_endpoint_auth_methods_supported'],
         );
-        self::assertSame('https://mcp.example.test/oauth2/register', $payload['registration_endpoint']);
         self::assertSame('https://mcp.example.test/oauth2/authorize', $payload['authorization_endpoint']);
         self::assertSame('*', $client->getResponse()->headers->get('Access-Control-Allow-Origin'));
         self::assertStringContainsString('max-age=3600', (string) $client->getResponse()->headers->get('Cache-Control'));

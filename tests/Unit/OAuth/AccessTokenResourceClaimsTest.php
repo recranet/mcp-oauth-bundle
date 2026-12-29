@@ -79,11 +79,9 @@ final class AccessTokenResourceClaimsTest extends TestCase
     {
         $settings = new McpOauthSettings(
             ['/_mcp'],
-            '/oauth2',
             ['mcp'],
             true,
             ['claude.ai'],
-            true,
             $resourceIndicators,
             true,
             'https://mcp.example.test',

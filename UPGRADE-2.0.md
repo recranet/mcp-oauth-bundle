@@ -5,7 +5,6 @@
 - On League OAuth2 Server Bundle 0.10, upgrade to League OAuth2 Server Bundle 1.2 or later first (it needs Symfony 7.4 or 8), and follow League's own upgrade notes. This bundle needs League 1.2 or 2.0 and Symfony 7.4, or 8.1 and later.
 - On Symfony 8.0, upgrade to Symfony 8.1 or later. On Symfony 7.4 or 8.1, update symfony/http-client and symfony/routing to 7.4.24 or 8.1.12, and symfony/http-foundation to 7.4.23 or 8.1.11, or later.
 - On symfony/mcp-bundle 0.13 or 0.14, upgrade to symfony/mcp-bundle 0.15 (with mcp/sdk 0.9) and follow its own upgrade notes.
-- If you use `dcr.rate_limiter` with symfony/rate-limiter 7.2 or older, upgrade symfony/rate-limiter.
 
 ## Configuration
 
@@ -16,7 +15,7 @@
       public_base_url: https://mcp.example.com
   ```
 
-- Replace `consent: auto` with `consent: { auto_approve: true }`, and remove `consent: page`. The strings still work in 2.0 but trigger a deprecation.
+- Replace `consent: auto` with `consent: { auto_approve: true }`, and remove `consent: page`. The strings are rejected.
 - Remove `login_route` and `redirect_query_param`, and require login on League's authorize route in `access_control`, so your firewall's entry point sends anonymous users to login and back:
 
   ```yaml
@@ -25,14 +24,14 @@
           - { path: '^/oauth2/authorize', roles: IS_AUTHENTICATED_REMEMBERED }
   ```
 
-  Both options still work in 2.0 but trigger a deprecation. While `login_route` is set, keep League's authorize route reachable for anonymous users (`PUBLIC_ACCESS`), as in 1.x. To use a different login for MCP, set the `entry_point` of the firewall.
+  Both options are rejected. To use a different login for MCP, set the `entry_point` of the firewall.
 
-- If you set `scopes: []`, also set `dcr: false`. The configuration is rejected otherwise.
-- If your MCP clients register with a custom redirect URI scheme, such as a native app's `com.example.app`, list it in `dcr.redirect_uri_schemes`.
-- If you import League's routes under another prefix than `authorization_prefix`, nothing changes anymore: League's endpoints are found through their controllers. `authorization_prefix` now only places this bundle's register and consent routes.
+- Replace the `dcr` option with `cimd`, which is on by default, and list the domains of your MCP clients in `cimd.trusted_domains` (default `claude.ai`, `vscode.dev` and `cursor.com`). The configuration is rejected while `dcr` is set, also with `dcr.enabled: false`. Remove `register` from the public firewall pattern in `security.yaml`, and the rate limiter you defined for `dcr.rate_limiter`.
+- If you import League's routes under another prefix than `authorization_prefix`, nothing changes anymore: League's endpoints are found through their controllers. `authorization_prefix` now only places this bundle's consent route.
 
 ## Clients
 
+- Dynamic client registration (RFC 7591) is removed: `{authorization_prefix}/register` no longer exists and the metadata has no `registration_endpoint`. Clients that registered before stay stored in League and keep working. MCP clients register with a client ID metadata document (CIMD) instead: add their domain to `cimd.trusted_domains`. For a client without CIMD support, create a League client yourself with `league:oauth2-server:create-client`.
 - MCP clients must send an S256 `code_challenge` on every authorize request, also confidential clients.
 - MCP clients must send the RFC 8707 `resource` parameter on every authorize and token request, also when they refresh a token. A scope listed in `scopes` no longer marks a request as MCP, and a token issued without `resource` is rejected on the MCP endpoint.
 - The password grant is not supported for MCP clients anymore. Use the authorization code grant.
@@ -48,9 +47,10 @@
 
 ## Code
 
-- `McpOauthSettings` no longer has `$loginRoute`, `$redirectQueryParam` and `$consent`.
+- `McpOauthSettings` no longer has `$authorizationPrefix`, `$loginRoute`, `$redirectQueryParam`, `$consent`, `$dcrEnabled` and `$dcrRedirectUriSchemes`.
 - `ConsentListener::PENDING_SESSION_KEY` and `ConsentListener::APPROVED_SESSION_KEY` are removed. Use `ConsentDecisions` to find a pending request and record a decision.
 - `McpRequestGuard::isAuthorizePath()`, `isTokenPath()`, `authorizePath()` and `tokenPath()` are removed; use `isAuthorizeRequest()` and `isTokenRequest()`. `IssuerResolver::authorizeUrl()` and `tokenUrl()` are removed; generate League's `oauth2_authorize` and `oauth2_token` routes instead.
 - `McpRequestGuard::scopesIncludeMcp()` is removed, and `isMcpToken()`, `targetsMcp()` and `AccessTokenResourceClaims::claims()` no longer take scopes. `AccessTokenResourceClaims` no longer takes `IssuerResolver` as its third argument, and `McpRequestGuard` no longer takes `McpOauthSettings` as its first.
-- `UserResolveListener` is removed.
-- `AccessTokenRepositoryDecorator`, `LeagueCompatibilityPass` and `ResourceBoundAccessToken` are removed. `LeagueClientSynchronizer` takes League's password hasher as its third argument, before the client manager.
+- `UserResolveListener` and `LoginRedirectListener` are removed.
+- `DynamicClientRegistrationController`, `LeagueClientSynchronizer::persistFromDcr()` and `IssuerResolver::registrationUrl()` are removed.
+- `AccessTokenRepositoryDecorator`, `LeagueCompatibilityPass` and `ResourceBoundAccessToken` are removed. `LeagueClientSynchronizer` takes the event dispatcher as its second argument, before the client manager, and no longer takes a password hasher.

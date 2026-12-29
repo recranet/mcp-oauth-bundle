@@ -93,11 +93,6 @@ final readonly class IssuerResolver
         return $url;
     }
 
-    public function registrationUrl(Request $request): string
-    {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/register';
-    }
-
     private function matchResourcePath(string $path): ?string
     {
         foreach ($this->settings->resourcePaths as $resourcePath) {
