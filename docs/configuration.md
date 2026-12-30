@@ -9,6 +9,7 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | `authorization_prefix` | string | `/oauth2` | no |
 | `resource_paths` | string[] | `[]` (read from `mcp.servers.*.http.path`) | no |
 | `scopes` | string[] | `[mcp]` | no |
+| `challenge_scope_provider` | service id | `Recranet\McpOauthBundle\OAuth\ConfiguredChallengeScopeProvider` | no |
 | `consent.enabled` | bool | `true` | no |
 | `consent.entry_point` | service id | `Recranet\McpOauthBundle\Consent\PageConsentEntryPoint` | no |
 | `consent.auto_approve` | bool | `false` | no |
@@ -29,6 +30,9 @@ mcp_oauth:
     # Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD creates.
     # [] advertises no scopes and leaves the scopes of those clients to League; see "Scopes" below.
     scopes: [mcp]
+
+    # Service that decides the scopes in the WWW-Authenticate challenge. The default names every scope in scopes.
+    challenge_scope_provider: Recranet\McpOauthBundle\OAuth\ConfiguredChallengeScopeProvider
 
     # false: your own AuthorizationRequestResolveEvent listener decides; see "Consent" below.
     consent:
@@ -117,8 +121,43 @@ List the scopes that your tools check with `#[IsGrantedTool]` (see [Access per t
 
 Set `scopes: []` when your app has no MCP-specific scope, for example because its scopes come from a database:
 
-- `scopes_supported` and the `scope` of the challenge are left out.
+- `scopes_supported` and the `scope` of the challenge are left out. Without `scope`, a client can't tell what a denied call needs, so set your own `challenge_scope_provider`.
 - clients created through CIMD get no scopes from this bundle, so League's default scopes or what your `CimdClientSaveEvent` or `PreSaveClientEvent` listener sets apply.
+
+### Your own challenge scopes
+
+To decide at runtime which scopes a challenge names, implement `ChallengeScopeProviderInterface` and set its service id in `challenge_scope_provider`:
+
+```php
+use Recranet\McpOauthBundle\OAuth\ChallengeScopeProviderInterface;
+
+final readonly class ChallengeScopes implements ChallengeScopeProviderInterface
+{
+    public function __construct(private ScopeRepository $scopeRepository)
+    {
+    }
+
+    public function scopes(Request $request, ?AccessDeniedException $denial): array
+    {
+        if (null === $denial) {
+            return ['profile'];
+        }
+
+        $scopes = [];
+        foreach ($this->scopeRepository->names() as $scope) {
+            if (in_array('ROLE_OAUTH2_'.strtoupper($scope), $denial->getAttributes(), true)) {
+                $scopes[] = $scope;
+            }
+        }
+
+        return $scopes;
+    }
+}
+```
+
+- `$denial` is the denied access check behind a `403`, from `#[IsGrantedTool]` or `access_control`. For `#[IsGrantedTool]`, `getAttributes()` holds every denied attribute of the request, also of a batch.
+- `$denial` is `null` for a `401`, and for a `403` that no `AccessDeniedException` caused. Return the scopes a client needs to start with.
+- Leave out what no scope can grant, such as a user role. An empty list leaves `scope` out of the challenge.
 
 This bundle can't carry `resource` from the authorize request over to the token request: League's authorization code and refresh token have no room for it. A token request with an MCP `resource` gets an MCP token, also for a code whose authorize request had no MCP `resource` and so skipped this bundle's consent and S256 checks. League denies an authorize request that no listener approves, so this takes a listener of your own that approves it: your `AuthorizationRequestResolveEvent` listener must decide on every authorize request of a client that can use the MCP server as if it targeted MCP.
 

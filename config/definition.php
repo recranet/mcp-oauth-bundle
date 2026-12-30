@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Recranet\McpOauthBundle\Consent\PageConsentEntryPoint;
+use Recranet\McpOauthBundle\OAuth\ConfiguredChallengeScopeProvider;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 
 return static function (DefinitionConfigurator $definition): void {
@@ -27,6 +28,11 @@ return static function (DefinitionConfigurator $definition): void {
                     ->scalarPrototype()->end()
                     ->defaultValue(['mcp'])
                     ->info('Advertised in scopes_supported and in the WWW-Authenticate challenge, and set on the clients that CIMD creates.')
+                ->end()
+                ->scalarNode('challenge_scope_provider')
+                    ->defaultValue(ConfiguredChallengeScopeProvider::class)
+                    ->cannotBeEmpty()
+                    ->info('Service id of the Recranet\\McpOauthBundle\\OAuth\\ChallengeScopeProviderInterface that decides the scopes in the WWW-Authenticate challenge. The default names every scope in "scopes".')
                 ->end()
                 ->arrayNode('consent')
                     ->info('Asks the user to approve MCP authorize requests. Set to false when the app decides in its own AuthorizationRequestResolveEvent listener.')

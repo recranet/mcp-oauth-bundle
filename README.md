@@ -133,7 +133,7 @@ use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
 public function readFile(string $path): string
 ```
 
-Add each of these scopes to `mcp_oauth.scopes`. When a call is denied, the client gets `403 insufficient_scope` with that list, so it can ask for the missing scopes.
+Add each of these scopes to `mcp_oauth.scopes`. When a call is denied, the client gets `403 insufficient_scope` with that list, so it can ask for the missing scopes. To name only the scopes of the denied call, or scopes from a database, set your own [`challenge_scope_provider`](docs/configuration.md#your-own-challenge-scopes).
 
 - On a class, the attribute applies to every tool in it.
 - It is checked over HTTP only. Stdio calls have no user.

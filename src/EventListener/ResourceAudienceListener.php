@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\EventListener;
 
 use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\ChallengeScopeProviderInterface;
 use Recranet\McpOauthBundle\OAuth\IssuerResolver;
 use Recranet\McpOauthBundle\OAuth\JwtClaimReader;
 use Recranet\McpOauthBundle\OAuth\McpRequestGuard;
@@ -25,6 +26,7 @@ final readonly class ResourceAudienceListener
         private ResourceAudienceValidator $audienceValidator,
         private WwwAuthenticateHeader $wwwAuthenticateHeader,
         private McpRequestGuard $mcpRequestGuard,
+        private ChallengeScopeProviderInterface $challengeScopeProvider,
     ) {
     }
 
@@ -58,7 +60,7 @@ final readonly class ResourceAudienceListener
         $response = new Response('', Response::HTTP_UNAUTHORIZED);
         $response->headers->set('WWW-Authenticate', $this->wwwAuthenticateHeader->format(
             $this->issuerResolver->protectedResourceMetadataUrl($request),
-            $this->settings->scopes,
+            $this->challengeScopeProvider->scopes($request, null),
             'invalid_token',
         ));
         $event->setResponse($response);

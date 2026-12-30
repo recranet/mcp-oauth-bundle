@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Checks #[IsGrantedTool] on the tools that an MCP request calls, before the MCP server runs. A denial reaches the
- * firewall, so the client gets a 403 with a WWW-Authenticate challenge.
+ * firewall with every denied attribute, so the client gets a 403 with one WWW-Authenticate challenge for all of them.
  */
 #[AsEventListener(event: KernelEvents::CONTROLLER)]
 final readonly class IsGrantedToolListener
@@ -38,6 +38,7 @@ final readonly class IsGrantedToolListener
         }
 
         $tools = $this->tools[$controller];
+        $denials = [];
         foreach ($this->calledTools($request->getContent()) as $name) {
             if (!isset($tools[$name])) {
                 continue;
@@ -45,9 +46,31 @@ final readonly class IsGrantedToolListener
 
             [$class, $method] = $tools[$name];
             foreach (self::attributes($class, $method) as $attribute) {
-                $this->denyUnlessGranted($attribute);
+                $key = (string) $attribute->attribute;
+                if (isset($denials[$key])) {
+                    continue;
+                }
+
+                $denial = $this->denial($attribute);
+                if (null !== $denial) {
+                    $denials[$key] = $denial;
+                }
             }
         }
+
+        if ([] === $denials) {
+            return;
+        }
+
+        $deniedAttributes = [];
+        foreach ($denials as $denial) {
+            $deniedAttributes = array_merge($deniedAttributes, $denial->getAttributes());
+        }
+
+        $exception = reset($denials);
+        $exception->setAttributes($deniedAttributes);
+
+        throw $exception;
     }
 
     /**
@@ -67,12 +90,12 @@ final readonly class IsGrantedToolListener
         return $attributes;
     }
 
-    private function denyUnlessGranted(IsGrantedTool $attribute): void
+    private function denial(IsGrantedTool $attribute): ?AccessDeniedException
     {
         $accessDecision = new AccessDecision();
         $accessDecision->isGranted = false;
         if ($this->authorizationChecker->isGranted($attribute->attribute, null, $accessDecision)) {
-            return;
+            return null;
         }
 
         $message = $attribute->message ?? $accessDecision->getMessage();
@@ -80,7 +103,7 @@ final readonly class IsGrantedToolListener
         $exception->setAttributes([$attribute->attribute]);
         $exception->setAccessDecision($accessDecision);
 
-        throw $exception;
+        return $exception;
     }
 
     /**

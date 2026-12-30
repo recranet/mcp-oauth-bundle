@@ -10,6 +10,8 @@ use Recranet\McpOauthBundle\EventListener\ConsentListener;
 use Recranet\McpOauthBundle\EventListener\PkceListener;
 use Recranet\McpOauthBundle\McpOauthBundle;
 use Recranet\McpOauthBundle\McpOauthSettings;
+use Recranet\McpOauthBundle\OAuth\ChallengeScopeProviderInterface;
+use Recranet\McpOauthBundle\OAuth\ConfiguredChallengeScopeProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -49,6 +51,18 @@ final class McpOauthExtensionTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['consent' => 'app']);
+    }
+
+    public function testNamesTheConfiguredScopesInTheChallengeByDefault(): void
+    {
+        self::assertSame(ConfiguredChallengeScopeProvider::class, (string) $this->load([])->getAlias(ChallengeScopeProviderInterface::class));
+    }
+
+    public function testUsesTheConfiguredChallengeScopeProvider(): void
+    {
+        $container = $this->load(['challenge_scope_provider' => 'app.challenge_scopes']);
+
+        self::assertSame('app.challenge_scopes', (string) $container->getAlias(ChallengeScopeProviderInterface::class));
     }
 
     public function testAppCanSetTheResourcePaths(): void

@@ -53,8 +53,11 @@ final class TestKernel extends Kernel
             $accessControl = [['path' => '^/oauth2/authorize', 'roles' => 'IS_AUTHENTICATED_REMEMBERED']];
         }
         $firewalls = ['main' => $mainFirewall];
-        if ('is_granted_tool' === $this->environment) {
+        if ($this->hasGuardedTools()) {
             $firewalls = ['mcp' => ['pattern' => '^/_mcp', 'stateless' => true, 'custom_authenticators' => [ScopeHeaderAuthenticator::class]]] + $firewalls;
+        }
+        if ('challenge_scope_provider' === $this->environment) {
+            $accessControl = [['path' => '^/_mcp', 'roles' => 'ROLE_OAUTH2_MCP']];
         }
         $container->extension('security', [
             'providers' => ['users' => ['memory' => ['users' => []]]],
@@ -79,7 +82,7 @@ final class TestKernel extends Kernel
         if ('resource_paths' === $this->environment) {
             $mcpOauthConfig['resource_paths'] = ['/api/_mcp'];
         }
-        if ('is_granted_tool' === $this->environment) {
+        if ($this->hasGuardedTools()) {
             $mcpOauthConfig['scopes'] = ['mcp', 'files:read', 'files:write', 'items:read'];
             $container->services()
                 ->set(ScopeHeaderAuthenticator::class)
@@ -89,6 +92,11 @@ final class TestKernel extends Kernel
                     ->autoconfigure()
                 ->set(PublicTool::class)
                     ->autoconfigure();
+        }
+        if ('challenge_scope_provider' === $this->environment) {
+            $mcpOauthConfig['scopes'] = [];
+            $mcpOauthConfig['challenge_scope_provider'] = RoleScopeProvider::class;
+            $container->services()->set(RoleScopeProvider::class);
         }
         $container->extension('mcp_oauth', $mcpOauthConfig);
         $container->services()
@@ -120,8 +128,13 @@ final class TestKernel extends Kernel
         $routes->add('app_consent', '/app/consent')->controller(ForwardingConsentController::class)->methods(['POST']);
         $routes->add('mcp_probe_prefixed', '/api/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
         $routes->add('mcp_probe', '/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
-        if ('is_granted_tool' === $this->environment) {
+        if ($this->hasGuardedTools()) {
             $routes->import('.', 'mcp');
         }
+    }
+
+    private function hasGuardedTools(): bool
+    {
+        return \in_array($this->environment, ['is_granted_tool', 'challenge_scope_provider'], true);
     }
 }

@@ -10,6 +10,7 @@ use Recranet\McpOauthBundle\DependencyInjection\LeagueClientClassPass;
 use Recranet\McpOauthBundle\DependencyInjection\McpHttpPathPass;
 use Recranet\McpOauthBundle\DependencyInjection\PublicBaseUrlPass;
 use Recranet\McpOauthBundle\EventListener\ConsentListener;
+use Recranet\McpOauthBundle\OAuth\ChallengeScopeProviderInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -42,6 +43,8 @@ final class McpOauthBundle extends AbstractBundle
             ]);
 
         $container->import('../config/services.yaml');
+
+        $container->services()->alias(ChallengeScopeProviderInterface::class, $config['challenge_scope_provider']);
 
         $consent = $config['consent'];
         $container->services()->alias(ConsentEntryPointInterface::class, $consent['entry_point']);
