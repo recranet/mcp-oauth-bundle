@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\Tests\Fixtures;
 
 use Mcp\Capability\Attribute\McpTool;
-use Recranet\McpOauthBundle\Attribute\RequiresScope;
+use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
 
-#[RequiresScope('files:read')]
+#[IsGrantedTool('ROLE_OAUTH2_FILES:READ')]
 final class FileTools
 {
     #[McpTool(name: 'read_file')]
@@ -17,7 +17,7 @@ final class FileTools
     }
 
     #[McpTool]
-    #[RequiresScope('files:write')]
+    #[IsGrantedTool('ROLE_OAUTH2_FILES:WRITE')]
     public function deleteFile(): string
     {
         return 'deleted';

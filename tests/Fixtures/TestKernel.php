@@ -53,7 +53,7 @@ final class TestKernel extends Kernel
             $accessControl = [['path' => '^/oauth2/authorize', 'roles' => 'IS_AUTHENTICATED_REMEMBERED']];
         }
         $firewalls = ['main' => $mainFirewall];
-        if ('scope_policy' === $this->environment) {
+        if ('is_granted_tool' === $this->environment) {
             $firewalls = ['mcp' => ['pattern' => '^/_mcp', 'stateless' => true, 'custom_authenticators' => [ScopeHeaderAuthenticator::class]]] + $firewalls;
         }
         $container->extension('security', [
@@ -79,17 +79,15 @@ final class TestKernel extends Kernel
         if ('resource_paths' === $this->environment) {
             $mcpOauthConfig['resource_paths'] = ['/api/_mcp'];
         }
-        if ('scope_policy' === $this->environment) {
-            $mcpOauthConfig['scopes'] = ['mcp', 'files:read', 'files:write', 'files:admin', 'items:read'];
-            $mcpOauthConfig['scope_policy'] = [
-                'default' => ['mcp'],
-                'implies' => ['files:admin' => ['files:read', 'files:write']],
-            ];
+        if ('is_granted_tool' === $this->environment) {
+            $mcpOauthConfig['scopes'] = ['mcp', 'files:read', 'files:write', 'items:read'];
             $container->services()
                 ->set(ScopeHeaderAuthenticator::class)
                 ->set(FileTools::class)
                     ->autoconfigure()
                 ->set(ListItemsTool::class)
+                    ->autoconfigure()
+                ->set(PublicTool::class)
                     ->autoconfigure();
         }
         $container->extension('mcp_oauth', $mcpOauthConfig);
@@ -97,8 +95,6 @@ final class TestKernel extends Kernel
             ->set(UnauthorizedProbeController::class)
                 ->public()
             ->set(DummyLoginController::class)
-                ->public()
-            ->set(McpEndpointController::class)
                 ->public()
             ->set(ForwardingConsentController::class)
                 ->autowire()
@@ -124,6 +120,8 @@ final class TestKernel extends Kernel
         $routes->add('app_consent', '/app/consent')->controller(ForwardingConsentController::class)->methods(['POST']);
         $routes->add('mcp_probe_prefixed', '/api/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
         $routes->add('mcp_probe', '/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
-        $routes->add('mcp_endpoint', '/_mcp')->controller(McpEndpointController::class)->methods(['POST']);
+        if ('is_granted_tool' === $this->environment) {
+            $routes->import('.', 'mcp');
+        }
     }
 }

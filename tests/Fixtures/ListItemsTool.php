@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Recranet\McpOauthBundle\Tests\Fixtures;
 
 use Mcp\Capability\Attribute\McpTool;
-use Recranet\McpOauthBundle\Attribute\RequiresScope;
+use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
 
 #[McpTool]
-#[RequiresScope('items:read')]
+#[IsGrantedTool('ROLE_OAUTH2_ITEMS:READ')]
 final class ListItemsTool
 {
     /**

@@ -14,11 +14,6 @@ Install, League wiring, and `security.yaml` live in the [Getting started](../REA
 | `consent.auto_approve` | bool | `false` | no |
 | `cimd.enabled` | bool | `true` (`cimd: false` turns CIMD off) | no |
 | `cimd.trusted_domains` | string[] | claude.ai, vscode.dev, cursor.com | no |
-| `scope_policy.enabled` | bool | `false` (`scope_policy: true` turns it on) | no |
-| `scope_policy.default` | string[] | `[]` | no |
-| `scope_policy.methods` | map of string[] | `{}` | no |
-| `scope_policy.tools` | map of string[] | `{}` (plus `#[RequiresScope]`) | no |
-| `scope_policy.implies` | map of string[] | `{}` | no |
 | `resource_indicators` | bool | `true` | no |
 | `issuer_identification` | bool | `true` | no |
 | `public_base_url` | string or null | `null` | yes, unless `framework.trusted_hosts` is set |
@@ -48,14 +43,6 @@ mcp_oauth:
             - claude.ai
             - vscode.dev
             - cursor.com
-
-    # Scopes per MCP request, answered with 403 insufficient_scope; see "Scopes per request" in the README.
-    scope_policy:
-        enabled: false
-        default: []       # every request
-        methods: {}       # per JSON-RPC method, e.g. 'tools/call': [mcp:tools]
-        tools: {}         # per tool name, e.g. delete_file: [files:write]
-        implies: {}       # e.g. files:admin: [files:write]
 
     resource_indicators: true
     issuer_identification: true
@@ -126,7 +113,7 @@ Everything else, such as endpoints, grants and scopes, stays as your app wrote i
 
 They don't decide whether a request is MCP: only an RFC 8707 `resource` parameter that names an MCP endpoint marks an authorize or token request as MCP, so other clients of the same authorization server can use the same scope names. MCP clients must send `resource` on both authorize and token requests, also when they refresh a token. A token request without it gets a token without the `resource` claim, which the MCP endpoint rejects while `resource_indicators` is on, and the URL `client_id` of a CIMD client is not recognized on it.
 
-The scopes of `scope_policy` must be listed in `scopes`, unless it is `[]`.
+List the scopes that your tools check with `#[IsGrantedTool]` (see [Access per tool](../README.md#access-per-tool)). A `403` names every scope in `scopes`, so a client whose token lacks one can authorize again with them.
 
 Set `scopes: []` when your app has no MCP-specific scope, for example because its scopes come from a database:
 

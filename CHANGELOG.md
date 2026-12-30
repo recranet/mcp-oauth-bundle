@@ -33,7 +33,7 @@
 
 ### Added
 
-- `scope_policy` and `#[RequiresScope]`: an MCP request whose token lacks a scope it needs gets `403 insufficient_scope` naming every scope it needs, so the client can authorize again with them.
+- `#[IsGrantedTool]` of symfony/ai-bundle is checked on MCP tools called over HTTP. A denied call gets `403 insufficient_scope`, so the client can authorize again with the scopes it needs. The bundle requires symfony/ai-bundle 0.13.
 - `consent.entry_point`: a `ConsentEntryPointInterface` service that asks for consent, with `ConsentDecisions` to record the user's decision from your own page. The bundle's page is the default entry point and has a Deny button.
 - `consent.auto_approve`, and `consent: false` to leave the decision to your own `AuthorizationRequestResolveEvent` listener. PKCE S256 is still required for MCP clients.
 - `CimdClientSaveEvent`, dispatched right before a CIMD client is saved, with the client, the URL of its metadata document, the document, and whether the client is new. Use it instead of League's `PreSaveClientEvent` to fill in your own fields on CIMD clients.

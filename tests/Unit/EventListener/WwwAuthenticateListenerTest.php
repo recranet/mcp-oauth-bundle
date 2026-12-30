@@ -29,6 +29,17 @@ final class WwwAuthenticateListenerTest extends TestCase
         );
     }
 
+    public function testNamesTheScopesOnAForbiddenResponse(): void
+    {
+        $response = $this->respond(new Response('', Response::HTTP_FORBIDDEN));
+
+        self::assertSame(
+            'Bearer resource_metadata="https://mcp.example.test/.well-known/oauth-protected-resource/_mcp", scope="mcp", error="insufficient_scope"',
+            $response->headers->get('WWW-Authenticate'),
+        );
+        self::assertSame('WWW-Authenticate', $response->headers->get('Access-Control-Expose-Headers'));
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
