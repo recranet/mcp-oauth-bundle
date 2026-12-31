@@ -1,0 +1,11 @@
+mcp_oauth_prm:
+    path: /.well-known/oauth-protected-resource
+    controller: Recranet\McpOauthBundle\Controller\ProtectedResourceMetadataController
+    methods: [GET]
+
+mcp_oauth_prm_path:
+    path: /.well-known/oauth-protected-resource/{path}
+    controller: Recranet\McpOauthBundle\Controller\ProtectedResourceMetadataController
+    methods: [GET]
+    requirements:
+        path: .+

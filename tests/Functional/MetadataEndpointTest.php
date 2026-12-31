@@ -4,14 +4,33 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\Tests\Functional;
 
+use Recranet\McpOauthBundle\OAuth\AuthorizationServerMetadata;
 use Recranet\McpOauthBundle\Tests\Fixtures\TestKernel;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class MetadataEndpointTest extends WebTestCase
 {
     protected static function getKernelClass(): string
     {
         return TestKernel::class;
+    }
+
+    public function testAppCanAddTheMcpFieldsToItsOwnMetadata(): void
+    {
+        self::bootKernel();
+        $metadata = self::getContainer()->get(AuthorizationServerMetadata::class);
+        self::assertInstanceOf(AuthorizationServerMetadata::class, $metadata);
+
+        $payload = $metadata->extend(Request::create('http://localhost/.well-known/oauth-authorization-server'), [
+            'grant_types_supported' => ['authorization_code', 'refresh_token', 'client_credentials'],
+            'token_endpoint_auth_methods_supported' => ['client_secret_basic'],
+        ]);
+
+        self::assertSame('https://mcp.example.test', $payload['issuer']);
+        self::assertSame(['authorization_code', 'refresh_token', 'client_credentials'], $payload['grant_types_supported']);
+        self::assertSame(['client_secret_basic', 'none'], $payload['token_endpoint_auth_methods_supported']);
+        self::assertTrue($payload['client_id_metadata_document_supported']);
     }
 
     public function testAuthorizationServerMetadata(): void
@@ -32,7 +51,6 @@ final class MetadataEndpointTest extends WebTestCase
             ['client_secret_basic', 'client_secret_post', 'none'],
             $payload['token_endpoint_auth_methods_supported'],
         );
-        self::assertSame('https://mcp.example.test/oauth2/register', $payload['registration_endpoint']);
         self::assertSame('https://mcp.example.test/oauth2/authorize', $payload['authorization_endpoint']);
         self::assertSame('*', $client->getResponse()->headers->get('Access-Control-Allow-Origin'));
         self::assertStringContainsString('max-age=3600', (string) $client->getResponse()->headers->get('Cache-Control'));
@@ -87,27 +105,13 @@ final class MetadataEndpointTest extends WebTestCase
         self::assertFalse($client->getResponse()->headers->has('Mcp-Session-Id'));
     }
 
-    public function testAuthorizeRedirectsAnonymousUsersToLogin(): void
+    public function testAuthorizeWithoutMcpResourceIsIgnored(): void
     {
         $client = self::createClient();
         $client->request('GET', '/oauth2/authorize?scope=mcp');
 
-        self::assertResponseRedirects();
-        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
-        self::assertStringNotContainsString('iss=', (string) $client->getResponse()->headers->get('Location'));
-        self::assertSame(
-            'http://localhost/oauth2/authorize?scope=mcp',
-            $client->getRequest()->getSession()->get('_security.main.target_path'),
-        );
-    }
-
-    public function testAuthorizeWithoutMcpScopeIsIgnored(): void
-    {
-        $client = self::createClient();
-        $client->request('GET', '/oauth2/authorize?scope=api');
-
         self::assertResponseIsSuccessful();
-        self::assertSame('login', $client->getResponse()->getContent());
+        self::assertSame('league', $client->getResponse()->getContent());
     }
 
     public function testTokenWithoutMcpAudienceIsRejectedOnResource(): void

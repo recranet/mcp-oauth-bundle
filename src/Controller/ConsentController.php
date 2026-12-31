@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Recranet\McpOauthBundle\Controller;
 
-use Recranet\McpOauthBundle\EventListener\ConsentListener;
+use Recranet\McpOauthBundle\Consent\ConsentDecisions;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
@@ -16,40 +15,43 @@ final readonly class ConsentController
 {
     public function __construct(
         private Environment $twig,
-        private CsrfTokenManagerInterface $csrfTokenManager,
-        private UrlGeneratorInterface $urlGenerator,
+        private ?CsrfTokenManagerInterface $csrfTokenManager,
+        private ConsentDecisions $consentDecisions,
     ) {
     }
 
     public function __invoke(Request $request): Response
     {
-        $session = $request->getSession();
         $consentId = (string) $request->query->get('consent_id', '');
-        $pending = $session->get(ConsentListener::PENDING_SESSION_KEY, []);
-        $consent = \is_array($pending) ? ($pending[$consentId] ?? null) : null;
-
-        if (!\is_array($consent)) {
+        $consent = $this->consentDecisions->find($consentId);
+        if (null === $consent) {
             return $this->secure(new Response('Unknown or expired consent request.', Response::HTTP_BAD_REQUEST));
         }
 
+        $csrfTokenManager = $this->csrfTokenManager ?? throw new \LogicException('The MCP OAuth consent page requires CSRF protection. Enable "framework.csrf_protection", or set "mcp_oauth.consent.entry_point" to your own consent page.');
+
         if ($request->isMethod('POST')) {
             $token = (string) $request->request->get('_csrf_token', '');
-            if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('mcp_oauth_consent', $token))) {
+            if (!$csrfTokenManager->isTokenValid(new CsrfToken('mcp_oauth_consent', $token))) {
                 return $this->secure(new Response('Invalid CSRF token.', Response::HTTP_FORBIDDEN));
             }
 
-            unset($pending[$consentId]);
-            $session->set(ConsentListener::PENDING_SESSION_KEY, $pending);
-            $session->set(ConsentListener::APPROVED_SESSION_KEY, $consent['query']);
-            $target = $this->urlGenerator->generate('oauth2_authorize', $consent['query']);
+            $consent = match ($request->request->get('decision')) {
+                'approve' => $this->consentDecisions->approve($consentId),
+                'deny' => $this->consentDecisions->deny($consentId),
+                default => null,
+            };
+            if (null === $consent) {
+                return $this->secure(new Response('Unknown consent decision.', Response::HTTP_BAD_REQUEST));
+            }
 
-            return $this->secure(new Response('', Response::HTTP_FOUND, ['Location' => $target]));
+            return $this->secure(new Response('', Response::HTTP_FOUND, ['Location' => $consent->authorizeUrl]));
         }
 
         $html = $this->twig->render('@McpOauth/consent.html.twig', [
-            'client_name' => $consent['client_name'],
-            'redirect_host' => $consent['redirect_host'],
-            'csrf_token' => $this->csrfTokenManager->getToken('mcp_oauth_consent')->getValue(),
+            'client_name' => $consent->clientName,
+            'redirect_host' => (string) parse_url($consent->redirectUri, \PHP_URL_HOST),
+            'csrf_token' => $csrfTokenManager->getToken('mcp_oauth_consent')->getValue(),
         ]);
 
         return $this->secure(new Response($html));

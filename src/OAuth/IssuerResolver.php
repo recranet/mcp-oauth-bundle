@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class IssuerResolver
 {
+    public const UNTRUSTED_HOST_MESSAGE = 'The MCP OAuth issuer would be built from the untrusted Host header. Set "mcp_oauth.public_base_url" to the public origin (e.g. "https://admin.example.com") or configure "framework.trusted_hosts".';
+
     public function __construct(
         private McpOauthSettings $settings,
         private CanonicalResourceUri $canonicalResourceUri,
@@ -25,6 +27,10 @@ final readonly class IssuerResolver
     {
         if (null !== $this->settings->publicBaseUrl && '' !== $this->settings->publicBaseUrl) {
             return rtrim($this->settings->publicBaseUrl, '/');
+        }
+
+        if ([] === Request::getTrustedHosts()) {
+            throw new \LogicException(self::UNTRUSTED_HOST_MESSAGE);
         }
 
         return $request->getSchemeAndHttpHost();
@@ -48,9 +54,14 @@ final readonly class IssuerResolver
         ));
     }
 
+    public function requestedResourcePath(Request $request): ?string
+    {
+        return $this->matchResourcePath(rawurldecode($request->getPathInfo()));
+    }
+
     public function resourcePath(Request $request): string
     {
-        $fromRequest = $this->matchResourcePath($request->getPathInfo());
+        $fromRequest = $this->requestedResourcePath($request);
         if (null !== $fromRequest) {
             return $fromRequest;
         }
@@ -82,34 +93,21 @@ final readonly class IssuerResolver
         return $url;
     }
 
-    public function authorizeUrl(Request $request): string
+    private function matchResourcePath(string $path): ?string
     {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/authorize';
-    }
-
-    public function tokenUrl(Request $request): string
-    {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/token';
-    }
-
-    public function registrationUrl(Request $request): string
-    {
-        return $this->issuer($request).rtrim($this->settings->authorizationPrefix, '/').'/register';
-    }
-
-    private function matchResourcePath(string $pathInfo): ?string
-    {
-        $normalized = rtrim($pathInfo, '/');
-        $normalized = '' === $normalized ? '/' : $normalized;
-
-        foreach ($this->settings->resourcePaths as $path) {
-            $expected = rtrim($path, '/');
-            $expected = '' === $expected ? '/' : $expected;
-            if ($normalized === $expected) {
-                return $path;
+        foreach ($this->settings->resourcePaths as $resourcePath) {
+            if (self::normalizePath($resourcePath) === self::normalizePath($path)) {
+                return $resourcePath;
             }
         }
 
         return null;
+    }
+
+    private static function normalizePath(string $path): string
+    {
+        $normalized = rtrim($path, '/');
+
+        return '' === $normalized ? '/' : $normalized;
     }
 }

@@ -1,0 +1,11 @@
+mcp_oauth_as_metadata:
+    path: /.well-known/oauth-authorization-server
+    controller: Recranet\McpOauthBundle\Controller\AuthorizationServerMetadataController
+    methods: [GET]
+
+mcp_oauth_as_metadata_path:
+    path: /.well-known/oauth-authorization-server/{path}
+    controller: Recranet\McpOauthBundle\Controller\AuthorizationServerMetadataController
+    methods: [GET]
+    requirements:
+        path: .+

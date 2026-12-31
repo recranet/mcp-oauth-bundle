@@ -31,7 +31,7 @@ final readonly class IssuerParameterListener
 
     public function __invoke(ResponseEvent $event): void
     {
-        if (!$event->isMainRequest() || !$this->settings->issuerIdentification) {
+        if (!$this->settings->issuerIdentification) {
             return;
         }
 

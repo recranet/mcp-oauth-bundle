@@ -46,13 +46,23 @@ final class TestKernel extends Kernel
             'csrf_protection' => true,
             'handle_all_throwables' => true,
         ]);
+        $mainFirewall = ['pattern' => '^/', 'security' => false];
+        $accessControl = [];
+        if ('firewall_login' === $this->environment) {
+            $mainFirewall = ['pattern' => '^/', 'lazy' => true, 'form_login' => ['login_path' => 'app_login', 'check_path' => 'app_login']];
+            $accessControl = [['path' => '^/oauth2/authorize', 'roles' => 'IS_AUTHENTICATED_REMEMBERED']];
+        }
+        $firewalls = ['main' => $mainFirewall];
+        if ($this->hasGuardedTools()) {
+            $firewalls = ['mcp' => ['pattern' => '^/_mcp', 'stateless' => true, 'custom_authenticators' => [ScopeHeaderAuthenticator::class]]] + $firewalls;
+        }
+        if ('challenge_scope_provider' === $this->environment) {
+            $accessControl = [['path' => '^/_mcp', 'roles' => 'ROLE_OAUTH2_MCP']];
+        }
         $container->extension('security', [
-            'firewalls' => [
-                'main' => [
-                    'pattern' => '^/',
-                    'security' => false,
-                ],
-            ],
+            'providers' => ['users' => ['memory' => ['users' => []]]],
+            'firewalls' => $firewalls,
+            'access_control' => $accessControl,
         ]);
         $container->extension('twig', [
             'default_path' => '%kernel.project_dir%/templates',
@@ -67,27 +77,26 @@ final class TestKernel extends Kernel
             ],
         ]);
         $mcpOauthConfig = [
-            'login_route' => 'app_login',
             'public_base_url' => 'https://mcp.example.test',
         ];
-        if ('dcr_hardened' === $this->environment) {
-            $container->extension('framework', [
-                'cache' => [
-                    'pools' => ['cache.test_rate_limiter' => ['adapter' => 'cache.adapter.filesystem']],
-                ],
-                'rate_limiter' => [
-                    'mcp_oauth_register' => [
-                        'policy' => 'fixed_window',
-                        'limit' => 2,
-                        'interval' => '1 hour',
-                        'cache_pool' => 'cache.test_rate_limiter',
-                    ],
-                ],
-            ]);
-            $mcpOauthConfig['dcr'] = [
-                'redirect_uri_schemes' => ['com.example.app'],
-                'rate_limiter' => 'mcp_oauth_register',
-            ];
+        if ('resource_paths' === $this->environment) {
+            $mcpOauthConfig['resource_paths'] = ['/api/_mcp'];
+        }
+        if ($this->hasGuardedTools()) {
+            $mcpOauthConfig['scopes'] = ['mcp', 'files:read', 'files:write', 'items:read'];
+            $container->services()
+                ->set(ScopeHeaderAuthenticator::class)
+                ->set(FileTools::class)
+                    ->autoconfigure()
+                ->set(ListItemsTool::class)
+                    ->autoconfigure()
+                ->set(PublicTool::class)
+                    ->autoconfigure();
+        }
+        if ('challenge_scope_provider' === $this->environment) {
+            $mcpOauthConfig['scopes'] = [];
+            $mcpOauthConfig['challenge_scope_provider'] = RoleScopeProvider::class;
+            $container->services()->set(RoleScopeProvider::class);
         }
         $container->extension('mcp_oauth', $mcpOauthConfig);
         $container->services()
@@ -95,15 +104,37 @@ final class TestKernel extends Kernel
                 ->public()
             ->set(DummyLoginController::class)
                 ->public()
+            ->set(ForwardingConsentController::class)
+                ->autowire()
+                ->public()
+            ->set('league.oauth2_server.controller.authorization', LeagueEndpointController::class)
+                ->public()
+            ->set('league.oauth2_server.controller.token', LeagueEndpointController::class)
+                ->public()
             ->set(InMemoryClientManager::class)
             ->alias(ClientManagerInterface::class, InMemoryClientManager::class);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
-        $routes->import('@McpOauthBundle/config/routes.yaml');
+        if ('split_routes' === $this->environment) {
+            $routes->import('@McpOauthBundle/config/routes/protected_resource_metadata.yaml');
+        } else {
+            $routes->import('@McpOauthBundle/config/routes.yaml');
+        }
         $routes->add('app_login', '/login')->controller(DummyLoginController::class);
-        $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(DummyLoginController::class);
+        $routes->add('oauth2_authorize', '/oauth2/authorize')->controller(['league.oauth2_server.controller.authorization', 'indexAction']);
+        $routes->add('oauth2_token', '/oauth2/token')->controller(['league.oauth2_server.controller.token', 'indexAction'])->methods(['POST']);
+        $routes->add('app_consent', '/app/consent')->controller(ForwardingConsentController::class)->methods(['POST']);
+        $routes->add('mcp_probe_prefixed', '/api/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
         $routes->add('mcp_probe', '/_mcp')->controller(UnauthorizedProbeController::class)->methods(['GET']);
+        if ($this->hasGuardedTools()) {
+            $routes->import('.', 'mcp');
+        }
+    }
+
+    private function hasGuardedTools(): bool
+    {
+        return \in_array($this->environment, ['is_granted_tool', 'challenge_scope_provider'], true);
     }
 }

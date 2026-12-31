@@ -3,17 +3,17 @@
 Claude, Cursor, and the MCP Inspector cannot complete OAuth against a Symfony MCP server that only has mcp-bundle and League. Neither implements [MCP Authorization 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization):
 
 - [`mcp/sdk`](https://github.com/modelcontextprotocol/php-sdk) and [`symfony/mcp-bundle`](https://github.com/symfony/mcp-bundle) expose JSON-RPC tools over HTTP. The SDK is an OAuth resource server at most: it validates Bearer tokens and may proxy to an upstream IdP. It will not issue tokens, run login or consent, or register clients. That is [explicitly out of scope](https://github.com/modelcontextprotocol/php-sdk/blob/main/adr/0001-oauth-authorization-server-out-of-scope.md).
-- [`league/oauth2-server-bundle`](https://github.com/thephpleague/oauth2-server-bundle) (`^0.10 || ^1.2 || ^2.0`) gives you `/authorize`, `/token`, PKCE, and JWT. It does not implement MCP discovery, CIMD, or resource indicators.
+- [`league/oauth2-server-bundle`](https://github.com/thephpleague/oauth2-server-bundle) (`^1.2 || ^2.0`) gives you `/authorize`, `/token`, PKCE, and JWT. It does not implement MCP discovery, CIMD, or resource indicators.
 
 This bundle sits on top of both and adds RFC 8414 / 9728 discovery, CIMD, resource-bound tokens, RFC 9207 `iss`, and the WWW-Authenticate challenge that points clients at protected-resource metadata.
 
-Install it next to mcp-bundle and League, set `login_route`, and clients can discover the authorization server, register via CIMD (or deprecated DCR), and call the MCP HTTP endpoint with a resource-bound Bearer token.
+Install it next to mcp-bundle and League, and clients can discover the authorization server, register via CIMD, and call the MCP HTTP endpoint with a resource-bound Bearer token.
 
-This bundle only touches MCP. Other routes and other League clients on the same authorization server are left alone. DCR still accepts public PKCE clients and confidential `client_secret_post` (Claude).
+This bundle only touches MCP. Other routes and other League clients on the same authorization server are left alone.
 
 ## Getting started
 
-`composer require recranet/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app.
+`composer require recranet/mcp-oauth-bundle` also installs mcp-bundle and League. You still configure those packages in your app. The bundle needs PHP 8.2 or later, Symfony 7.4 or 8.1 and later, symfony/mcp-bundle 0.15 and League OAuth2 Server Bundle 1.2 or 2.0.
 
 Register the bundle and import its routes:
 
@@ -30,11 +30,11 @@ mcp_oauth:
     resource: '@McpOauthBundle/config/routes.yaml'
 
 oauth2:
-    resource: '@LeagueOAuth2ServerBundle/config/routes.php'   # 1.2+: config/routes.php ; 0.10: Resources/config/routes.php
-    prefix: /oauth2   # must match mcp_oauth.authorization_prefix
+    resource: '@LeagueOAuth2ServerBundle/config/routes.php'
+    prefix: /oauth2
 ```
 
-That import covers well-known metadata, DCR `/register`, and consent. League `/authorize` and `/token` come from the `oauth2` import. If the prefix does not match `authorization_prefix`, RFC 8414 metadata advertises the wrong URLs.
+That import covers well-known metadata and consent. If your app already has some of these routes, import only the [route files](docs/configuration.md#routes) you need. League `/authorize` and `/token` come from the `oauth2` import, under any prefix: the bundle finds them through League's controllers and links to League's `oauth2_authorize` and `oauth2_token` routes.
 
 Enable at least one MCP HTTP server. Those HTTP paths are the resources this bundle protects.
 
@@ -50,14 +50,14 @@ mcp:
             registry: '*'
 ```
 
-Point this bundle at your existing login (a Symfony route name, not a URL) and set the public origin used as OAuth issuer. `consent: auto` skips the consent page after login; the default `page` renders one at `{authorization_prefix}/consent`.
+Set the public origin used as OAuth issuer. MCP authorize requests need a logged-in user: require login on League's authorize route in `access_control` (see below), so your firewall's entry point sends anonymous users to your login page and back. After login, the bundle asks for consent on its own page at `{authorization_prefix}/consent`. Set `consent.auto_approve: true` to skip it, `consent.entry_point` to use your own page, or `consent: false` when your app already decides in its own League listener (see [Consent](docs/configuration.md#consent)).
 
 ```yaml
 # config/packages/mcp_oauth.yaml
 mcp_oauth:
-    login_route: app_login
     public_base_url: https://mcp.example.com   # or configure framework.trusted_hosts
-    # consent: auto
+    # consent:
+    #     auto_approve: true
 ```
 
 The full option list is in [docs/configuration.md](docs/configuration.md).
@@ -86,7 +86,7 @@ league_oauth2_server:
             entity_manager: default
 ```
 
-Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`). RFC 8414 advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off.
+Keep `scopes.available` in sync with `mcp_oauth.scopes` (default `[mcp]`), or set `mcp_oauth.scopes: []` when your scopes have nothing MCP-specific (see [Scopes](docs/configuration.md#scopes)). This bundle's RFC 8414 endpoint advertises `authorization_code` + `refresh_token` only: leave password / implicit / client_credentials off, or serve your own metadata and add the MCP fields to it (see [Authorization server metadata](docs/configuration.md#authorization-server-metadata)).
 
 ```bash
 php bin/console league:oauth2-server:generate-keypair
@@ -94,7 +94,7 @@ php bin/console league:oauth2-server:generate-keypair
 
 If you use League's Doctrine persistence, run migrations for the `oauth2_*` tables.
 
-Protect the MCP endpoint and leave token, register, and well-known public:
+Protect the MCP endpoint and leave token and well-known public:
 
 ```yaml
 # config/packages/security.yaml
@@ -105,7 +105,7 @@ security:
             stateless: true
             oauth2: true
         oauth2_public:
-            pattern: ^/(oauth2/(token|register)|\\.well-known)
+            pattern: ^/(oauth2/token|\\.well-known)
             security: false
         main:
             pattern: ^/
@@ -113,30 +113,53 @@ security:
 
     access_control:
         - { path: '^/_mcp', roles: IS_AUTHENTICATED_FULLY }
-        - { path: '^%mcp_oauth.authorization_prefix%/authorize', roles: PUBLIC_ACCESS }
+        - { path: '^/oauth2/authorize', roles: IS_AUTHENTICATED_REMEMBERED }
         - { path: '^%mcp_oauth.authorization_prefix%/consent', roles: IS_AUTHENTICATED_REMEMBERED }
 ```
 
+The entry point of the `main` firewall, for example `form_login`, sends anonymous users on League's authorize route to login and back. To use a different login for MCP, set the `entry_point` of that firewall (see [Login](docs/configuration.md#login)).
+
 Behind a reverse proxy, set `mcp_oauth.public_base_url` to the public origin (and Symfony `trusted_proxies`) so issuer and resource URLs are not `http://127.0.0.1`.
+
+## Access per tool
+
+To require a scope for a tool, add `#[IsGrantedTool]` of [`symfony/ai-bundle`](https://github.com/symfony/ai-bundle) (you don't need to register that bundle). The role is `ROLE_OAUTH2_` followed by the scope in upper case:
+
+```php
+use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
+
+#[McpTool(name: 'read_file')]
+#[IsGrantedTool('ROLE_OAUTH2_FILES:READ')]
+public function readFile(string $path): string
+```
+
+Add each of these scopes to `mcp_oauth.scopes`. When a call is denied, the client gets `403 insufficient_scope` with that list, so it can ask for the missing scopes. To name only the scopes of the denied call, or scopes from a database, set your own [`challenge_scope_provider`](docs/configuration.md#your-own-challenge-scopes).
+
+- On a class, the attribute applies to every tool in it.
+- It is checked over HTTP only. Stdio calls have no user.
+- `subject` is not supported and stops the container from compiling. Check the subject inside the tool.
+- Symfony's `#[IsGranted]` has no effect on tools.
+- If one scope includes others, use `role_hierarchy`.
+- If every MCP request needs a scope, use `access_control`.
 
 ## Isolation
 
 Kernel listeners are registered globally, but they return immediately unless the request is MCP:
 
-- exact `mcp.servers.*.http.path` (trailing slash allowed, not `/_mcp-admin`)
-- exact `{authorization_prefix}/authorize` or `/token`, and the request targets MCP: RFC 8707 `resource` is the canonical MCP URI, or (if `resource` is absent) a `mcp_oauth.scopes` value is present
+- exact `mcp.servers.*.http.path`, or `mcp_oauth.resource_paths` when set (trailing slash allowed, not `/_mcp-admin`)
+- League's authorize or token controller (also when the app forwards to it from its own consent action), and the request targets MCP: its RFC 8707 `resource` parameter is the canonical MCP URI
 
-WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. Login redirect, `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.
+WWW-Authenticate and audience checks apply only to the MCP HTTP endpoint. `iss`, CIMD rewrite, and consent apply only to MCP authorize/token. Extra JWT `resource`/`aud` claims are added only when issuing an MCP token.
 
 Well-known metadata (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`) is mounted at the host root because RFC 8414 / 9728 require it. Those are this bundle's own routes.
 
-If you share one League authorization server with non-MCP clients, do not put `mcp_oauth.scopes` in League `scopes.default`.
+If you share one League authorization server with non-MCP clients, they may use the scopes of `mcp_oauth.scopes` too: without an MCP `resource`, their requests are not MCP.
 
 ## Documentation
 
 - [Option reference](docs/configuration.md)
 - [RFC map](docs/rfc.md)
-- [DCR deprecation](docs/deprecations.md)
+- [Changelog](CHANGELOG.md) and [upgrading to 2.0](UPGRADE-2.0.md)
 
 ## License
 

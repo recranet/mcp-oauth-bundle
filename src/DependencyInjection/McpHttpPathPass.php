@@ -26,6 +26,10 @@ final class McpHttpPathPass implements CompilerPassInterface
             return;
         }
 
+        if ([] !== $container->getDefinition(McpOauthSettings::class)->getArgument('$resourcePaths')) {
+            return;
+        }
+
         $paths = self::httpPathsFromConfig($this->mcpConfig($container));
 
         $container->getDefinition(McpOauthSettings::class)->setArgument('$resourcePaths', $paths);
@@ -54,14 +58,24 @@ final class McpHttpPathPass implements CompilerPassInterface
                 throw new LogicException(\sprintf('Unable to read "mcp.servers.%s.http.path" from symfony/mcp-bundle.', (string) $name));
             }
 
-            $paths[] = rtrim($path, '/') ?: '/';
+            $paths[] = $path;
         }
 
         if ([] === $paths) {
             throw new LogicException('MCP OAuth protects the MCP HTTP endpoint, so at least one server must enable "transports.http".');
         }
 
-        return array_values(array_unique($paths));
+        return self::normalizePaths($paths);
+    }
+
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    public static function normalizePaths(array $paths): array
+    {
+        return array_values(array_unique(array_map(static fn (string $path): string => rtrim($path, '/') ?: '/', $paths)));
     }
 
     /**

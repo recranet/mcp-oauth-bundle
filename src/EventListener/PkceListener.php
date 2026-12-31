@@ -29,11 +29,7 @@ final readonly class PkceListener
     public function __invoke(AuthorizationRequestResolveEvent $event): void
     {
         $request = $this->requestStack->getCurrentRequest();
-        if (null === $request || !$this->mcpRequestGuard->isAuthorizePath($request)) {
-            return;
-        }
-
-        if (!$this->mcpRequestGuard->targetsMcp($request, $event->getScopes())) {
+        if (null === $request || !$this->mcpRequestGuard->targetsMcp($request)) {
             return;
         }
 

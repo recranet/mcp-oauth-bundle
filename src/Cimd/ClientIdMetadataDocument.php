@@ -13,6 +13,7 @@ final readonly class ClientIdMetadataDocument
         public string $clientId,
         public string $clientName,
         public array $redirectUris,
+        public ?string $logoUri = null,
     ) {
     }
 }

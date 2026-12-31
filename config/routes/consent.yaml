@@ -1,0 +1,4 @@
+mcp_oauth_consent:
+    path: '%mcp_oauth.authorization_prefix%/consent'
+    controller: Recranet\McpOauthBundle\Controller\ConsentController
+    methods: [GET, POST]
